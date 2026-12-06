@@ -208,11 +208,12 @@ export function createChristmasCinema({
     return tSec;
   }
 
-  function mount(demoData, propMeshesByName) {
-    if (mounted) unmount();
+  let stageOnly = false;
+
+  function _initStageCore(demoData, propMeshesByName) {
     mounted = true;
     activeMeta = demoData || null;
-    activePropMap = normalizePropMap(propMeshesByName, demoData);
+    activePropMap = propMeshesByName ? normalizePropMap(propMeshesByName, demoData) : new Map();
 
     const found = findLightsAndFloorsOnScene();
     const clearCol = new THREE.Color();
@@ -280,7 +281,6 @@ export function createChristmasCinema({
 
     if (typeof document !== "undefined" && document.body) {
       document.body.classList.add("cinema-mode");
-      // Override stale cool-blue .cinema-mode gradient with exact Apple-Studio neutral white backdrop of all other demos!
       if (document.head && !document.getElementById("cinema-neutral-studio-bg")) {
         const st = document.createElement("style");
         st.id = "cinema-neutral-studio-bg";
@@ -291,7 +291,6 @@ export function createChristmasCinema({
       }
     }
 
-    // Native MuJoCo Z-up container matching app.js outerRoot/mjRoot exact transform
     cinemaOuter = new THREE.Group();
     cinemaOuter.name = "christmas_cinema_outer";
     cinemaOuter.rotation.y = -Math.PI / 2;
@@ -301,10 +300,7 @@ export function createChristmasCinema({
     cinemaOuter.add(cinemaMj);
     scene.add(cinemaOuter);
 
-    // 1. Procedural High-Res PBR Texture & Material Forge
     pbr = createCinemaPBR(THREE, renderer);
-
-    // 2. Architectural Parlor Set, Dark Candlelit PMREM & Chiaroscuro Lighting Rig
     arch = buildCinemaArchitecture(THREE, renderer, pbr, {
       kLight: found.kLight,
       fLight: found.fLight,
@@ -313,22 +309,14 @@ export function createChristmasCinema({
     if (arch.group) cinemaMj.add(arch.group);
     if (arch.worldLightsGroup) scene.add(arch.worldLightsGroup);
 
-    // 3. 1:1 Physics-Locked Photoreal Hero Props (466-frond spruce tree, 84-frond wreath, feast, rug, furniture)
-    hero = buildCinemaHeroProps(THREE, pbr, demoData, activePropMap);
-    if (hero.group) cinemaMj.add(hero.group);
-
-    // 4. Stationary Golden Retriever + Stationary Cat & Kangaroo Holiday Plushies
     pup = createGoldenRetriever(THREE, pbr);
     if (pup.group) cinemaMj.add(pup.group);
     petPlushies = createPetPlushies(THREE, pbr);
     if (petPlushies.group) cinemaMj.add(petPlushies.group);
 
-    // 5. Clean Neutral Apple-Studio Backdrop & Lighting Parity (matches all other 21 demos — ZERO blue/yellow cast!)
     scene.background = null;
     scene.fog = null;
-    if (arch.parlorEnvTex) {
-      scene.environment = arch.parlorEnvTex;
-    }
+    if (arch.parlorEnvTex) scene.environment = arch.parlorEnvTex;
     scene.environmentIntensity = 0.80;
     if (typeof renderer?.setClearColor === "function") {
       renderer.setClearColor(0x000000, 0);
@@ -337,8 +325,6 @@ export function createChristmasCinema({
       THREE.NeutralToneMapping !== undefined ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
 
-    // Keep Apple-Studio gridFloor & shadowFloor visible AROUND the wood terrace deck (y = -0.012 sits cleanly
-    // beneath the opaque parquet deck at z = -0.002 so zero grid lines draw over the wood floor or rugs!).
     if (found.gFloor) {
       found.gFloor.position.y = -0.012;
       found.gFloor.visible = savedState.gridVis !== null ? savedState.gridVis : true;
@@ -348,8 +334,46 @@ export function createChristmasCinema({
       found.sFloor.visible = true;
     }
     if (shadowGroup) shadowGroup.visible = true;
+  }
 
-    // Initial pose & animation sync at t=0
+  function mountStageOnly() {
+    if (mounted) return;
+    stageOnly = true;
+    _initStageCore(null, null);
+    if (typeof pup?.update === "function") pup.update(0, 0.016, 0);
+  }
+
+  function attachHeroProps(demoData, propMeshesByName) {
+    if (!mounted) {
+      mount(demoData, propMeshesByName);
+      return hero?.group || null;
+    }
+    stageOnly = false;
+    activeMeta = demoData || null;
+    activePropMap = normalizePropMap(propMeshesByName, demoData);
+    if (hero) {
+      if (hero.group && hero.group.parent) hero.group.parent.remove(hero.group);
+      try { hero.dispose?.(); } catch (_) {}
+      hero = null;
+    }
+    hero = buildCinemaHeroProps(THREE, pbr, demoData, activePropMap);
+    if (hero.group && cinemaMj) cinemaMj.add(hero.group);
+    if (typeof hero?.syncMovingProps === "function") hero.syncMovingProps(activePropMap);
+    const sim0 = resolveSimTimeSec(0, undefined);
+    if (typeof pup?.update === "function") pup.update(0, 0.016, sim0);
+    return hero?.group || null;
+  }
+
+  function mount(demoData, propMeshesByName) {
+    if (mounted && stageOnly) {
+      attachHeroProps(demoData, propMeshesByName);
+      return;
+    }
+    if (mounted) unmount();
+    stageOnly = false;
+    _initStageCore(demoData, propMeshesByName);
+    hero = buildCinemaHeroProps(THREE, pbr, demoData, activePropMap);
+    if (hero.group) cinemaMj.add(hero.group);
     if (typeof hero?.syncMovingProps === "function") hero.syncMovingProps(activePropMap);
     const sim0 = resolveSimTimeSec(0, undefined);
     if (typeof pup?.update === "function") pup.update(0, 0.016, sim0);
@@ -425,6 +449,7 @@ export function createChristmasCinema({
   function unmount() {
     if (!mounted) return;
     mounted = false;
+    stageOnly = false;
     internalCamGoal = null;
 
     // Dispose in strict reverse dependency order so shared PBR maps are freed last (zero double-dispose!)
@@ -535,6 +560,9 @@ export function createChristmasCinema({
 
   return {
     mount,
+    mountStageOnly,
+    attachHeroProps,
+    isStageMounted: () => mounted && stageOnly,
     update,
     setCameraPreset,
     getCameraPresets,

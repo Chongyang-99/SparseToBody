@@ -9,7 +9,6 @@
   <link rel="apple-touch-icon" href="./assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="image" href="./assets/hero_party_poster.webp?v=2" fetchpriority="high">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="./style.css">
@@ -53,12 +52,9 @@
             src="./demos/teaser.html?embed=1&lite=1&agent=0&hideCam=1&paper=1&grid=0&audio=0&mjCam=-0.925,-7.250,5.350,-0.925,-0.120,0.880"
             allow="fullscreen"
           ></iframe>
-          <div class="hero-poster-overlay" id="heroPosterOverlay" aria-hidden="true">
-            <img src="./assets/hero_party_poster.webp?v=2" alt="S-Party 12-humanoid scene preview" fetchpriority="high" decoding="async">
-            <div class="hero-poster-badge" id="heroPosterBadge">
-              <span class="hp-dot" aria-hidden="true"></span>
-              <span id="heroPosterPct">Loading interactive 3D…</span>
-            </div>
+          <div class="hero-stream-pill" id="heroStreamPill" aria-live="polite">
+            <span class="hp-dot" aria-hidden="true"></span>
+            <span id="heroStreamText">Building 3D stage…</span>
           </div>
         </div>
 

@@ -729,10 +729,48 @@ async function main() {
     }
   }
 
-  function clearCurrentScene() {
-    christmasCinema.unmount();
+  const activeReveals = [];
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+  function queueFloorReveal(obj, delayMs = 0, durMs = 360, shadowMesh = null, targetShadowOp = 0.20) {
+    if (!obj) return;
+    obj.scale.z = 0.001;
+    if (shadowMesh?.material) shadowMesh.material.opacity = 0.0;
+    activeReveals.push({
+      obj,
+      shadowMesh,
+      targetShadowOp,
+      startMs: performance.now() + delayMs,
+      durMs,
+    });
+  }
+
+  function stepReveals(nowMs) {
+    for (let i = activeReveals.length - 1; i >= 0; i--) {
+      const rv = activeReveals[i];
+      if (nowMs < rv.startMs) continue;
+      const u = Math.min(1, (nowMs - rv.startMs) / rv.durMs);
+      // Smooth cubic ease-out pop-up from floor (zero overshoot clipping)
+      const ease = 1 - Math.pow(1 - u, 3);
+      rv.obj.scale.z = Math.max(0.001, ease);
+      if (rv.shadowMesh?.material) {
+        rv.shadowMesh.material.opacity = rv.targetShadowOp * ease;
+      }
+      if (u >= 1) {
+        rv.obj.scale.z = 1.0;
+        if (rv.shadowMesh?.material) rv.shadowMesh.material.opacity = rv.targetShadowOp;
+        activeReveals.splice(i, 1);
+      }
+    }
+  }
+
+  function clearCurrentScene(preserveChristmasStage = false) {
+    activeReveals.length = 0;
+    if (!preserveChristmasStage) {
+      christmasCinema.unmount();
+      cinemaActive = false;
+    }
     pianoAudio.unbind();
-    cinemaActive = false;
     while (contentGroup.children.length) contentGroup.remove(contentGroup.children[0]);
     while (shadowGroup.children.length) shadowGroup.remove(shadowGroup.children[0]);
     floorLabelsDiv.innerHTML = "";
@@ -830,10 +868,20 @@ async function main() {
     }
     const binBuf = await fetchDemoBin(meta.bin_file, meta.bin_hash, Boolean(meta.prefer_local_bin));
     bootFill.style.width = "88%";
-    bootMsg.textContent = "Uploading PBR studio assets…";
+    bootMsg.textContent = "Assembling 3D props & humanoids…";
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "s2b_hero_progress", pct: 90, phase: "props" }, "*");
+      }
+    } catch (_) {}
 
-    clearCurrentScene();
-    currentMeta = meta;
+    const isChristmas = meta.theme === "christmas_cinema" || meta.demo_id === "part3_christmas_party";
+    const keepStage = isChristmas && christmasCinema.isStageMounted();
+    const qsLoad = new URLSearchParams(window.location.search);
+    const progressiveReveal = keepStage && !qsLoad.has("frame");
+
+    clearCurrentScene(keepStage);
+    currentMeta = progressiveReveal ? null : meta;
     const dInfo = resolveDemoInfo(meta.demo_id, null, meta.title);
     const demoPill = document.getElementById("demoPill");
     if (demoPill) {
@@ -959,6 +1007,75 @@ async function main() {
       if (tz + pad > bMaxZ) bMaxZ = tz + pad;
     };
 
+    // Load optional Part 2/3 dynamic & static props FIRST so the furnished room pops in before humanoids!
+    const addPropMesh = (pr, parentGrp, dY) => {
+      let geom;
+      if (pr.mesh) {
+        geom = buildMeshGeom(binBuf, pr.mesh);
+      } else if (pr.kind === "sphere") {
+        geom = new THREE.SphereGeometry(pr.radius || 0.025, 22, 16);
+      } else if (pr.kind === "cylinder") {
+        geom = new THREE.CylinderGeometry(pr.radius, pr.radius, pr.height, 28);
+        geom.rotateX(Math.PI / 2); // MuJoCo cylinder axis = Z
+      } else {
+        const s = pr.size || [0.2, 0.2, 0.2]; // MuJoCo half-extents -> full size
+        geom = new THREE.BoxGeometry(s[0] * 2, s[1] * 2, s[2] * 2);
+      }
+      const rgb = pr.rgb || [0.76, 0.62, 0.44];
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace),
+        metalness: pr.metalness ?? 0.05,
+        roughness: pr.roughness ?? 0.55,
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      if (pr.name) {
+        mesh.name = pr.name;
+        propMeshesByName.set(pr.name, mesh);
+      }
+      parentGrp.add(mesh);
+      const poseArr = pr.pose_offset != null ? new Float32Array(binBuf, pr.pose_offset, T * 7) : null;
+      const rad = pr.radius != null ? pr.radius : Math.max(pr.size?.[0] ?? 0, pr.size?.[1] ?? 0);
+      if (poseArr) {
+        mesh.position.set(poseArr[0], poseArr[1], poseArr[2]);
+        mesh.quaternion.set(poseArr[4], poseArr[5], poseArr[6], poseArr[3]);
+        const pStride = Math.max(1, Math.floor(T / 8));
+        for (let t = 0; t < T; t += pStride) {
+          expandXZ(poseArr[t * 7 + 1] + dY, poseArr[t * 7], rad);
+        }
+        expandXZ(poseArr[(T - 1) * 7 + 1] + dY, poseArr[(T - 1) * 7], rad);
+      } else if (pr.pos) {
+        mesh.position.set(pr.pos[0], pr.pos[1], pr.pos[2]);
+        if (pr.quat) mesh.quaternion.set(pr.quat[1], pr.quat[2], pr.quat[3], pr.quat[0]);
+        expandXZ(pr.pos[1] + dY, pr.pos[0], rad);
+      }
+      loadedProps.push({ mesh, poseArr, name: pr.name || "", robot: pr.robot || null });
+    };
+
+    let propsGroupForReveal = null;
+    if (progressiveReveal) {
+      propsGroupForReveal = new THREE.Group();
+      contentGroup.add(propsGroupForReveal);
+      for (const rm of meta.robots) {
+        const dY = slotDeltaY.get(rm.tag);
+        for (const pr of propsByRobot.get(rm.tag) || []) addPropMesh(pr, propsGroupForReveal, dY);
+      }
+      for (const pr of unownedProps) addPropMesh(pr, propsGroupForReveal, 0.0);
+      const heroGrp = christmasCinema.attachHeroProps(meta, propMeshesByName);
+      christmasCinema.update(0, 0.016, propMeshesByName);
+      queueFloorReveal(propsGroupForReveal, 0, 360);
+      if (heroGrp) queueFloorReveal(heroGrp, 20, 380);
+      await nextFrame();
+      await nextFrame();
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "s2b_hero_progress", pct: 95, phase: "robots" }, "*");
+        }
+      } catch (_) {}
+    }
+
+    let robotBuildIdx = 0;
     for (const rm of meta.robots) {
       const slotGrp = slotGroups.get(rm.tag);
       const dY = slotDeltaY.get(rm.tag);
@@ -1023,6 +1140,9 @@ async function main() {
         const mesh = new THREE.Mesh(gObj, meshMat);
         mesh.castShadow = true;
         mesh.receiveShadow = false;
+        const o0 = gi * 7;
+        mesh.position.set(trajArr[o0], trajArr[o0 + 1], trajArr[o0 + 2]);
+        mesh.quaternion.set(trajArr[o0 + 4], trajArr[o0 + 5], trajArr[o0 + 6], trajArr[o0 + 3]);
         slotGrp.add(mesh);
         meshes.push(mesh);
 
@@ -1094,7 +1214,7 @@ async function main() {
         new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.20, depthWrite: false })
       );
       shPlane.rotation.x = -Math.PI / 2;
-      shPlane.position.y = 0.0012;
+      shPlane.position.set(pelArr[1] + dY, 0.0012, pelArr[0]);
       shadowGroup.add(shPlane);
 
       // Floor caption (compact pill in shared-world 3+ robot collaborations to prevent overlap)
@@ -1129,57 +1249,22 @@ async function main() {
         pelvis: pelArr,
         nGeoms: rm.geoms.length,
       });
+
+      if (progressiveReveal) {
+        queueFloorReveal(slotGrp, robotBuildIdx * 48, 340, shPlane, 0.20);
+        robotBuildIdx++;
+        if (robotBuildIdx % 2 === 0) await nextFrame();
+      }
     }
 
-    // Load optional Part 2 dynamic/static props (boxes, cylinders, meshes) into their owner's widened slotGroup!
-    const addPropMesh = (pr, parentGrp, dY) => {
-      let geom;
-      if (pr.mesh) {
-        geom = buildMeshGeom(binBuf, pr.mesh);
-      } else if (pr.kind === "sphere") {
-        geom = new THREE.SphereGeometry(pr.radius || 0.025, 22, 16);
-      } else if (pr.kind === "cylinder") {
-        geom = new THREE.CylinderGeometry(pr.radius, pr.radius, pr.height, 28);
-        geom.rotateX(Math.PI / 2); // MuJoCo cylinder axis = Z
-      } else {
-        const s = pr.size || [0.2, 0.2, 0.2]; // MuJoCo half-extents -> full size
-        geom = new THREE.BoxGeometry(s[0] * 2, s[1] * 2, s[2] * 2);
+    if (!progressiveReveal) {
+      for (const rm of meta.robots) {
+        const grp = slotGroups.get(rm.tag);
+        const dY = slotDeltaY.get(rm.tag);
+        for (const pr of propsByRobot.get(rm.tag) || []) addPropMesh(pr, grp, dY);
       }
-      const rgb = pr.rgb || [0.76, 0.62, 0.44];
-      const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace),
-        metalness: pr.metalness ?? 0.05,
-        roughness: pr.roughness ?? 0.55,
-      });
-      const mesh = new THREE.Mesh(geom, mat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      if (pr.name) {
-        mesh.name = pr.name;
-        propMeshesByName.set(pr.name, mesh);
-      }
-      parentGrp.add(mesh);
-      const poseArr = pr.pose_offset != null ? new Float32Array(binBuf, pr.pose_offset, T * 7) : null;
-      const rad = pr.radius != null ? pr.radius : Math.max(pr.size?.[0] ?? 0, pr.size?.[1] ?? 0);
-      if (poseArr) {
-        const pStride = Math.max(1, Math.floor(T / 8));
-        for (let t = 0; t < T; t += pStride) {
-          expandXZ(poseArr[t * 7 + 1] + dY, poseArr[t * 7], rad);
-        }
-        expandXZ(poseArr[(T - 1) * 7 + 1] + dY, poseArr[(T - 1) * 7], rad);
-      } else if (pr.pos) {
-        mesh.position.set(pr.pos[0], pr.pos[1], pr.pos[2]);
-        if (pr.quat) mesh.quaternion.set(pr.quat[1], pr.quat[2], pr.quat[3], pr.quat[0]);
-        expandXZ(pr.pos[1] + dY, pr.pos[0], rad);
-      }
-      loadedProps.push({ mesh, poseArr, name: pr.name || "", robot: pr.robot || null });
-    };
-    for (const rm of meta.robots) {
-      const grp = slotGroups.get(rm.tag);
-      const dY = slotDeltaY.get(rm.tag);
-      for (const pr of propsByRobot.get(rm.tag) || []) addPropMesh(pr, grp, dY);
+      for (const pr of unownedProps) addPropMesh(pr, contentGroup, 0.0);
     }
-    for (const pr of unownedProps) addPropMesh(pr, contentGroup, 0.0);
     const demoHasPiano = pianoAudio.bind(loadedProps, meta.robots, meta);
     if (audioBtn) audioBtn.classList.toggle("on", demoHasPiano && pianoAudio.isEnabled());
 
@@ -1211,19 +1296,32 @@ async function main() {
     setTraj(defaultOverlayOn, false);
     setTriads(defaultOverlayOn);
     playFrame = 0;
-    applyFrame(0);
-    const isChristmas = meta.theme === "christmas_cinema" || meta.demo_id === "part3_christmas_party";
+
     if (isChristmas) {
       cinemaActive = true;
       activeCinemaPreset = "wide";
-      christmasCinema.mount(meta, propMeshesByName);
+      if (!progressiveReveal) {
+        christmasCinema.mount(meta, propMeshesByName);
+      }
       christmasCinema.update(0, 0.016, propMeshesByName);
       rebuildCinemaCamButtons();
-      selectCinemaCam("wide", true);
+      if (!keepStage && qsLoad.get("embed") !== "1" && !qsLoad.has("mjCam")) {
+        selectCinemaCam("wide", true);
+      }
     } else {
       camMode = resolveDefaultCam(meta);
       focusCamera("all", false, true);
     }
+
+    if (progressiveReveal) {
+      // Let all 12 staggered robots finish rising smoothly onto the parquet deck before launching playback!
+      while (activeReveals.length > 0) {
+        await nextFrame();
+      }
+    }
+
+    currentMeta = meta;
+    applyFrame(0);
     bootFill.style.width = "100%";
     boot.classList.add("hidden");
     boot.style.display = "none";
@@ -2014,6 +2112,41 @@ async function main() {
   renderCategoryTabs();
   renderTaskPills(activeCatId);
 
+  // Start live render loop IMMEDIATELY so the empty 3D Christmas stage is alive & orbitable while assets stream!
+  let lastTs = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (activeReveals.length > 0) {
+      stepReveals(now);
+    }
+    if (playing && currentMeta) {
+      playFrame = (playFrame + dt * currentMeta.fps * speed) % currentMeta.num_frames;
+      applyFrame(playFrame);
+    }
+    if (cinemaActive) {
+      christmasCinema.update(now * 0.001, dt, propMeshesByName);
+    }
+    if (camGoalPos && camGoalTarget) {
+      camera.position.lerp(camGoalPos, 0.12);
+      controls.target.lerp(camGoalTarget, 0.12);
+      if (camera.position.distanceTo(camGoalPos) < 0.01) {
+        camGoalPos = null; camGoalTarget = null;
+      }
+    }
+    controls.update();
+    if (!cinemaActive) {
+      for (const [light, offset] of lightOffsets) {
+        light.target.position.copy(controls.target);
+        light.position.copy(controls.target).add(offset);
+      }
+    }
+    updateFloorLabels();
+    updateHeadBubblePositions();
+    renderer.render(scene, camera);
+  }
+
   // Allow URL query ?frame=N&cam=34|rear_34|rear|front|side&focus=g1&triads=1&paper=1&lang=zh|en&agent=0|1&agentRobot=g1 for deterministic screenshots
   const qs = new URLSearchParams(window.location.search);
   if (qs.get("lang") === "en" || qs.get("lang") === "zh") chatLang = qs.get("lang");
@@ -2021,13 +2154,8 @@ async function main() {
   else if (qs.has("chat")) urlAgentOverride = qs.get("chat") !== "0";
   if (qs.get("agentRobot")) agentFilter = qs.get("agentRobot");
   if (qs.get("chatCollapsed") === "1") chatCollapsed = true;
-  const initialJson =
-    (qs.get("lite") === "1" && activeDemo.id === "part3_christmas_party")
-      ? "./data/part3_christmas_party_hero.json"
-      : activeDemo.json;
-  await loadDemo(initialJson);
-  if (qs.has("traj")) setTraj(qs.get("traj") !== "0");
-  if (qs.has("triads")) setTriads(qs.get("triads") !== "0");
+
+  // Apply backdrop, grid, camera, and procedural empty Christmas stage BEFORE downloading the binary!
   if (qs.get("paper") === "1") document.getElementById("paperBtn").click();
   if (qs.get("grid") === "0") {
     gridFloor.visible = false;
@@ -2037,6 +2165,34 @@ async function main() {
     pianoAudio.setEnabled(false);
     if (audioBtn) audioBtn.classList.remove("on");
   }
+  if (qs.has("mjCam")) {
+    const nums = qs.get("mjCam").split(",").map(Number);
+    if (nums.length === 6 && nums.every(Number.isFinite)) {
+      setCameraGoal(new THREE.Vector3(nums[1], nums[2], nums[0]), new THREE.Vector3(nums[4], nums[5], nums[3]), true);
+    }
+  }
+  if (activeDemo.id === "part3_christmas_party") {
+    christmasCinema.mountStageOnly();
+    cinemaActive = true;
+    activeCinemaPreset = "wide";
+    if (!qs.has("mjCam") && qs.get("embed") !== "1") {
+      selectCinemaCam(qs.get("cinemaCam") || "wide", true);
+    }
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "s2b_hero_stage_live" }, "*");
+      }
+    } catch (_) {}
+  }
+  requestAnimationFrame(animate);
+
+  const initialJson =
+    (qs.get("lite") === "1" && activeDemo.id === "part3_christmas_party")
+      ? "./data/part3_christmas_party_hero.json"
+      : activeDemo.json;
+  await loadDemo(initialJson);
+  if (qs.has("traj")) setTraj(qs.get("traj") !== "0");
+  if (qs.has("triads")) setTriads(qs.get("triads") !== "0");
   if (qs.has("frame")) {
     playing = false;
     playBtn.innerHTML = PLAY_SVG;
@@ -2049,17 +2205,16 @@ async function main() {
     camMode = c === "rear34" ? "rear_34" : (c === "front_34" ? "34" : c);
     syncCamButtons();
   }
-  if (qs.has("mjCam")) {
+  if (qs.has("mjCam") && qs.get("embed") !== "1") {
     const nums = qs.get("mjCam").split(",").map(Number);
     if (nums.length === 6 && nums.every(Number.isFinite)) {
-      // MuJoCo (mx, my, mz) -> Three.js (my, mz, mx)
       setCameraGoal(new THREE.Vector3(nums[1], nums[2], nums[0]), new THREE.Vector3(nums[4], nums[5], nums[3]), true);
     }
   } else if (qs.has("focus")) {
     focusCamera(qs.get("focus"), qs.get("hands") === "1", snapCam);
-  } else if (cinemaActive && !qs.has("cam")) {
+  } else if (cinemaActive && !qs.has("cam") && qs.get("embed") !== "1" && !qs.has("mjCam")) {
     selectCinemaCam(qs.get("cinemaCam") || "wide", snapCam);
-  } else {
+  } else if (!cinemaActive && qs.get("embed") !== "1") {
     applyAll4Camera(camMode, snapCam);
   }
 
@@ -2099,39 +2254,6 @@ async function main() {
       hexAlpha,
     };
   };
-
-  // Render loop
-  let lastTs = performance.now();
-  function animate(now) {
-    requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
-    lastTs = now;
-    if (playing && currentMeta) {
-      playFrame = (playFrame + dt * currentMeta.fps * speed) % currentMeta.num_frames;
-      applyFrame(playFrame);
-    }
-    if (cinemaActive) {
-      christmasCinema.update(now * 0.001, dt, propMeshesByName);
-    }
-    if (camGoalPos && camGoalTarget) {
-      camera.position.lerp(camGoalPos, 0.12);
-      controls.target.lerp(camGoalTarget, 0.12);
-      if (camera.position.distanceTo(camGoalPos) < 0.01) {
-        camGoalPos = null; camGoalTarget = null;
-      }
-    }
-    controls.update();
-    if (!cinemaActive) {
-      for (const [light, offset] of lightOffsets) {
-        light.target.position.copy(controls.target);
-        light.position.copy(controls.target).add(offset);
-      }
-    }
-    updateFloorLabels();
-    updateHeadBubblePositions();
-    renderer.render(scene, camera);
-  }
-  requestAnimationFrame(animate);
 }
 
 main().catch((err) => {

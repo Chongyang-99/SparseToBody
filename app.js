@@ -18,27 +18,31 @@
   window.addEventListener("scroll", updateSideTabs, { passive: true });
   updateSideTabs();
 
-  // 0b. Home Hero: Live 12-Humanoid Christmas Party Three.js Mini Controls + Instant Poster Crossfade
+  // 0b. Home Hero: Live 12-Humanoid Christmas Party Three.js Mini Controls + Progressive Stage Status Pill
   const heroPartyIframe = document.getElementById("heroPartyIframe");
-  const heroPosterOverlay = document.getElementById("heroPosterOverlay");
-  const heroPosterPct = document.getElementById("heroPosterPct");
+  const heroStreamPill = document.getElementById("heroStreamPill");
+  const heroStreamText = document.getElementById("heroStreamText");
   const heroPartyPlayBtn = document.getElementById("heroPartyPlayBtn");
   const heroPartyAudioBtn = document.getElementById("heroPartyAudioBtn");
   const heroPartyBubBtn = document.getElementById("heroPartyBubBtn");
   const heroPartyResetBtn = document.getElementById("heroPartyResetBtn");
 
-  const dismissHeroPoster = () => {
-    if (heroPosterOverlay && !heroPosterOverlay.classList.contains("ready")) {
-      heroPosterOverlay.classList.add("ready");
-    }
-  };
   window.addEventListener("message", (ev) => {
     const d = ev.data;
     if (!d || typeof d !== "object") return;
-    if (d.type === "s2b_hero_progress" && heroPosterPct && typeof d.pct === "number") {
-      heroPosterPct.textContent = `Loading interactive 3D… ${Math.min(99, Math.max(1, d.pct))}%`;
+    if (d.type === "s2b_hero_stage_live" && heroStreamText) {
+      heroStreamText.textContent = "Streaming props & 12 humanoids…";
+    } else if (d.type === "s2b_hero_progress" && heroStreamText) {
+      if (d.phase === "props") {
+        heroStreamText.textContent = "Placing holiday props…";
+      } else if (d.phase === "robots") {
+        heroStreamText.textContent = "Spawning 12 humanoids…";
+      } else if (typeof d.pct === "number") {
+        const dlPct = Math.min(99, Math.max(1, Math.round(((d.pct - 35) / 53) * 100)));
+        heroStreamText.textContent = `Streaming 12 humanoids… ${dlPct}%`;
+      }
     } else if (d.type === "s2b_hero_ready") {
-      dismissHeroPoster();
+      heroStreamPill?.classList.add("ready");
       syncHeroPartyBar();
     }
   });
