@@ -506,10 +506,22 @@
   });
   tryMountStudioPanel();
   if (studioIframe) {
+    let studioPollIv = null;
+    const startStudioPoll = () => {
+      if (studioPanelMounted || studioPollIv) return;
+      studioPollIv = setInterval(() => {
+        tryMountStudioPanel();
+        if (studioPanelMounted) {
+          clearInterval(studioPollIv);
+          studioPollIv = null;
+        }
+      }, 300);
+    };
     const mountStudio = () => {
       if (!studioIframe.getAttribute("src") && studioIframe.dataset.src) {
         studioIframe.src = studioIframe.dataset.src;
       }
+      startStudioPoll();
     };
     if ("IntersectionObserver" in window && studioIframe.dataset.src) {
       const sObs = new IntersectionObserver(
@@ -525,12 +537,10 @@
     } else {
       mountStudio();
     }
-    studioIframe.addEventListener("load", tryMountStudioPanel);
-    let tries = 0;
-    const iv = setInterval(() => {
+    studioIframe.addEventListener("load", () => {
       tryMountStudioPanel();
-      if (studioPanelMounted || ++tries > 120) clearInterval(iv);
-    }, 250);
+      startStudioPoll();
+    });
   }
 
   // 2. Mount Demo Viewer lazily near viewport (or immediately when ?demo= is specified)
@@ -540,14 +550,74 @@
 
   const qs = new URLSearchParams(window.location.search);
   const initialDemo = qs.get("demo") || "part2a_squat_box";
-  const initialUrl = `./demos/?demo=${encodeURIComponent(initialDemo)}`;
-  demoIframe.dataset.src = initialUrl;
-  demoOpenLink.href = initialUrl;
+  const initialOpenUrl = `./demos/?demo=${encodeURIComponent(initialDemo)}`;
+  const initialEmbedUrl = `./demos/?demo=${encodeURIComponent(initialDemo)}&ext_panel=1`;
+  demoIframe.dataset.src = initialEmbedUrl;
+  demoOpenLink.href = initialOpenUrl;
+
+  const demoPanelHost = document.getElementById("demoPanelHost");
+  let demoDrawerMounted = false;
+  let demoPollIv = null;
+
+  const tryMountDemoPanel = () => {
+    if (demoDrawerMounted || !demoPanelHost || !demoIframe) return;
+    try {
+      const cw = demoIframe.contentWindow;
+      const doc = demoIframe.contentDocument;
+      if (!doc) return;
+      let mounted = false;
+      if (cw && typeof cw.__s2bMountExternalDemoPanel === "function") {
+        mounted = Boolean(cw.__s2bMountExternalDemoPanel(demoPanelHost));
+      } else {
+        const drawer = doc.getElementById("chatDrawer");
+        const roster = doc.getElementById("chatRoster");
+        const bootEl = doc.getElementById("boot");
+        const booted = (roster && roster.children.length > 0) || (bootEl && bootEl.classList.contains("hidden"));
+        if (drawer && booted) {
+          drawer.style.display = "";
+          demoPanelHost.innerHTML = "";
+          demoPanelHost.appendChild(drawer);
+          mounted = true;
+        }
+      }
+      if (!mounted) return;
+      demoDrawerMounted = true;
+      if (demoPollIv) {
+        clearInterval(demoPollIv);
+        demoPollIv = null;
+      }
+      const drawer = demoPanelHost.querySelector("#chatDrawer");
+      if (drawer) {
+        const syncDrawerVis = () => {
+          demoPanelHost.classList.toggle("ext-hidden", drawer.classList.contains("hidden"));
+        };
+        new MutationObserver(syncDrawerVis).observe(drawer, { attributes: true, attributeFilter: ["class"] });
+        syncDrawerVis();
+      }
+    } catch (_) {}
+  };
+
+  const startDemoPanelPoll = () => {
+    if (demoDrawerMounted || demoPollIv) return;
+    demoPollIv = setInterval(() => {
+      tryMountDemoPanel();
+      if (demoDrawerMounted && demoPollIv) {
+        clearInterval(demoPollIv);
+        demoPollIv = null;
+      }
+    }, 300);
+  };
+
+  window.addEventListener("s2b-demo-ready", tryMountDemoPanel);
+  window.addEventListener("message", (ev) => {
+    if (ev.data && ev.data.type === "s2b_demo_ready") tryMountDemoPanel();
+  });
 
   const mountDemo = () => {
     if (!demoIframe.getAttribute("src")) {
       demoIframe.src = demoIframe.dataset.src;
     }
+    startDemoPanelPoll();
   };
 
   if (qs.get("demo") || !("IntersectionObserver" in window)) {
@@ -574,41 +644,6 @@
     })
     .catch(() => {});
 
-  const demoPanelHost = document.getElementById("demoPanelHost");
-  let demoDrawerMounted = false;
-
-  const tryMountDemoPanel = () => {
-    if (demoDrawerMounted || !demoPanelHost) return;
-    try {
-      const doc = demoIframe.contentDocument;
-      if (!doc) return;
-      const drawer = doc.getElementById("chatDrawer");
-      const roster = doc.getElementById("chatRoster");
-      // Wait until demo_viewer/app.js has booted & cached all DOM refs (populated roster or dismissed boot)
-      const bootEl = doc.getElementById("boot");
-      const booted = (roster && roster.children.length > 0) || (bootEl && bootEl.classList.contains("hidden"));
-      if (!drawer || !booted) return;
-
-      demoPanelHost.innerHTML = "";
-      demoPanelHost.appendChild(drawer);
-      demoDrawerMounted = true;
-
-      const syncDrawerVis = () => {
-        demoPanelHost.classList.toggle("ext-hidden", drawer.classList.contains("hidden"));
-      };
-      new MutationObserver(syncDrawerVis).observe(drawer, { attributes: true, attributeFilter: ["class"] });
-      syncDrawerVis();
-    } catch (_) {}
-  };
-
-  const startDemoPanelPoll = () => {
-    let tries = 0;
-    const iv = setInterval(() => {
-      tryMountDemoPanel();
-      if (demoDrawerMounted || ++tries > 80) clearInterval(iv);
-    }, 150);
-  };
-
   demoIframe.addEventListener("load", () => {
     try {
       const pill = demoIframe.contentDocument?.getElementById("demoPill");
@@ -622,6 +657,7 @@
         sync();
       }
     } catch (_) {}
+    tryMountDemoPanel();
     startDemoPanelPoll();
   });
 

@@ -457,6 +457,28 @@ async function main() {
   const chatMinBtn = document.getElementById("chatMinBtn");
   const langZhBtn = document.getElementById("langZhBtn");
   const langEnBtn = document.getElementById("langEnBtn");
+
+  // Support portaling #chatDrawer into parent page right-margin host (?ext_panel=1) with zero flash or timeout
+  const extDemoPanel = new URLSearchParams(window.location.search).get("ext_panel") === "1";
+  if (extDemoPanel && chatDrawer) {
+    chatDrawer.style.display = "none";
+  }
+  window.__s2bMountExternalDemoPanel = (hostEl) => {
+    if (!hostEl || !chatDrawer) return false;
+    chatDrawer.style.display = "";
+    hostEl.innerHTML = "";
+    hostEl.appendChild(chatDrawer);
+    return true;
+  };
+  const notifyParentDemoReady = () => {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.dispatchEvent(new CustomEvent("s2b-demo-ready"));
+        window.parent.postMessage({ type: "s2b_demo_ready" }, "*");
+      }
+    } catch (_) {}
+  };
+  notifyParentDemoReady();
   const scrubber = document.getElementById("scrubber");
   const frameLabel = document.getElementById("frameLabel");
   const playBtn = document.getElementById("playBtn");
@@ -1292,6 +1314,7 @@ async function main() {
 
     rebuildRobotFilter(meta, isSharedWorld);
     setupDemoDialogue(meta);
+    notifyParentDemoReady();
     // Keep 8-robot panoramic grand finale uncluttered on initial load (user/URL can toggle Plan Traj & 6D Axes anytime)
     const defaultOverlayOn = nRobots < 6;
     setTraj(defaultOverlayOn, false);
