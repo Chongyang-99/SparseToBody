@@ -839,7 +839,8 @@ async function main() {
         try {
           const res = await fetch(c.url);
           if (!res.ok) { lastErr = new Error(`${c.url} -> HTTP ${res.status}`); continue; }
-          const totalBytes = Number(res.headers.get("content-length") || 0);
+          const hdrBytes = Number(res.headers.get("content-length") || 0);
+          const totalBytes = hdrBytes > 0 ? hdrBytes : (binFile.includes("_hero") ? 8490000 : 0);
           const alreadyDecoded = (res.headers.get("content-encoding") || "").toLowerCase().includes("gzip");
           let stream = res.body;
           if (stream && totalBytes > 0 && typeof TransformStream === "function") {
@@ -849,7 +850,7 @@ async function main() {
               transform(chunk, controller) {
                 loaded += chunk.byteLength || chunk.length || 0;
                 const p = 35 + Math.min(53, Math.round((loaded / totalBytes) * 53));
-                if (p >= lastP + 2) { lastP = p; reportPct(p); }
+                if (p >= lastP + 1) { lastP = p; reportPct(p); }
                 controller.enqueue(chunk);
               },
             });

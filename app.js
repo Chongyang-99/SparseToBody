@@ -18,10 +18,11 @@
   window.addEventListener("scroll", updateSideTabs, { passive: true });
   updateSideTabs();
 
-  // 0b. Home Hero: Live 12-Humanoid Christmas Party Three.js Mini Controls + Progressive Stage Status Pill
+  // 0b. Home Hero: Live 12-Humanoid Christmas Party Three.js Mini Controls + Top-Right Progressive Loading Indicator
   const heroPartyIframe = document.getElementById("heroPartyIframe");
   const heroStreamPill = document.getElementById("heroStreamPill");
   const heroStreamText = document.getElementById("heroStreamText");
+  const heroStreamBar = document.getElementById("heroStreamBar");
   const heroPartyPlayBtn = document.getElementById("heroPartyPlayBtn");
   const heroPartyAudioBtn = document.getElementById("heroPartyAudioBtn");
   const heroPartyBubBtn = document.getElementById("heroPartyBubBtn");
@@ -30,18 +31,23 @@
   window.addEventListener("message", (ev) => {
     const d = ev.data;
     if (!d || typeof d !== "object") return;
-    if (d.type === "s2b_hero_stage_live" && heroStreamText) {
-      heroStreamText.textContent = "Streaming props & 12 humanoids…";
-    } else if (d.type === "s2b_hero_progress" && heroStreamText) {
+    if (d.type === "s2b_hero_stage_live") {
+      if (heroStreamText) heroStreamText.textContent = "Loading robots & props…";
+      if (heroStreamBar) heroStreamBar.style.width = "18%";
+    } else if (d.type === "s2b_hero_progress") {
       if (d.phase === "props") {
-        heroStreamText.textContent = "Placing holiday props…";
+        if (heroStreamText) heroStreamText.textContent = "Placing holiday props…";
+        if (heroStreamBar) heroStreamBar.style.width = "90%";
       } else if (d.phase === "robots") {
-        heroStreamText.textContent = "Spawning 12 humanoids…";
+        if (heroStreamText) heroStreamText.textContent = "Spawning 12 humanoids…";
+        if (heroStreamBar) heroStreamBar.style.width = "96%";
       } else if (typeof d.pct === "number") {
         const dlPct = Math.min(99, Math.max(1, Math.round(((d.pct - 35) / 53) * 100)));
-        heroStreamText.textContent = `Streaming 12 humanoids… ${dlPct}%`;
+        if (heroStreamText) heroStreamText.textContent = `Loading robots & props… ${dlPct}%`;
+        if (heroStreamBar) heroStreamBar.style.width = `${18 + Math.round(dlPct * 0.70)}%`;
       }
     } else if (d.type === "s2b_hero_ready") {
+      if (heroStreamBar) heroStreamBar.style.width = "100%";
       heroStreamPill?.classList.add("ready");
       syncHeroPartyBar();
     }
