@@ -862,7 +862,7 @@ async function main() {
           const res = await fetch(c.url);
           if (!res.ok) { lastErr = new Error(`${c.url} -> HTTP ${res.status}`); continue; }
           const hdrBytes = Number(res.headers.get("content-length") || 0);
-          const totalBytes = hdrBytes > 0 ? hdrBytes : (binFile.includes("_hero") ? 8490000 : 0);
+          const totalBytes = hdrBytes > 0 ? hdrBytes : (Number(meta.approx_gz_bytes) || 0);
           const alreadyDecoded = (res.headers.get("content-encoding") || "").toLowerCase().includes("gzip");
           let stream = res.body;
           if (stream && totalBytes > 0 && typeof TransformStream === "function") {
