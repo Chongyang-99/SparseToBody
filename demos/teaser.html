@@ -287,7 +287,7 @@
           }
         });
       }
-      if (url.searchParams.get("cmdBubbles") === "0") {
+      if (url.searchParams.get("cmdBubbles") === "0" || (url.searchParams.get("embed") === "1" && !url.searchParams.has("cmdBubbles") && window.innerWidth < 640)) {
         document.addEventListener("DOMContentLoaded", () => {
           document.body.classList.add("teaser-hide-cmd-bubbles");
         });
@@ -617,7 +617,8 @@
             const usedTags = new Set();
             const fallbackOrder = ["a3u_party", "h2_work", "a3u_entertain", "g1_work", "g1_entertain"];
             for (const ln of (nearBlock.lines || [])) {
-              if (activeCmdItems.length >= 4) break;
+              const maxBubbles = (IS_EMBED && window.innerWidth < 640) ? 2 : 4;
+              if (activeCmdItems.length >= maxBubbles) break;
               let anchorTag = ln.robot;
               if (anchorTag === "rp1_entertain" && ln.code.includes("a3u_entertain") && st.heads.a3u_entertain) {
                 anchorTag = "a3u_entertain";

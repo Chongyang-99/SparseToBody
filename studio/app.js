@@ -1255,12 +1255,15 @@ async function main() {
   function computeViewPreset(focusTag, isHands) {
     const xShift = (showPanel && !externalPanel) ? 0.32 : 0.0;
     if (focusTag === "all" && !isHands) {
+      const aspect = Math.max(0.55, window.innerWidth / Math.max(1, window.innerHeight));
+      const baseZ = (showPanel && !externalPanel) ? 5.65 : 5.25;
+      const zDist = aspect < 1.38 ? baseZ * (1.44 / aspect) : baseZ;
       return {
-        pos: new THREE.Vector3(xShift, 1.66, showPanel ? 5.65 : 5.25),
+        pos: new THREE.Vector3(xShift, 1.66 + Math.max(0, zDist - baseZ) * 0.14, zDist),
         target: new THREE.Vector3(xShift, 0.95, 0.0),
         shadowExtent: 3.8,
         fadeInner: 2.5,
-        fadeOuter: 7.0,
+        fadeOuter: Math.max(7.0, zDist * 1.45),
       };
     }
     const targetTag = focusTag === "all" ? activeGizmoRobot : focusTag;

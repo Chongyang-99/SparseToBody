@@ -973,3 +973,66 @@ body.ext-panel.panel-open #gizmoHud {
     font-size: 11px;
   }
 }
+
+/* Mobile embedded & portrait Studio HUD (< 640px): clean non-overlapping controls */
+@media (max-width: 640px) {
+  :root { --edge: 10px; }
+  #topRight { display: none !important; }
+  #topLeft {
+    left: 10px;
+    right: 10px;
+    top: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .brand {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .brandSub { display: none; }
+  .brandTitle { font-size: 13.5px; }
+  .topRow {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topRow::-webkit-scrollbar { display: none; }
+  .segBtn {
+    height: 25px;
+    padding: 0 7.5px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .floorTag {
+    padding: 2.5px 5.5px;
+    border-radius: 7px;
+    gap: 0;
+  }
+  .floorTagTop { gap: 0; }
+  .floorTagName { font-size: 8.8px; }
+  .floorTagHeight, .floorTagSpecs { display: none; }
+  #dock {
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 20px);
+    max-width: calc(100% - 20px);
+    height: 44px;
+    padding: 0 10px;
+    gap: 7px;
+    box-sizing: border-box;
+  }
+  #dock .sep, #dockHandsBtn, #speedBtn { display: none !important; }
+  .scrubberWrap { min-width: 0; flex: 1 1 auto; }
+  .phaseRow { font-size: 9.5px; }
+  .liveTitle { font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .liveSub { display: none; }
+  #gizmoHudBg, #gizmoHud { width: 84px; height: 84px; top: 82px; right: 10px; }
+}

@@ -1543,6 +1543,7 @@ code { font-family: var(--mono); font-size: 0.88em; }
 
 .studio-panel-host:empty,
 .demo-panel-host:empty {
+  display: none;
   opacity: 0;
   pointer-events: none;
 }
@@ -2512,6 +2513,10 @@ code { font-family: var(--mono); font-size: 0.88em; }
   font: 400 13px/1.6 var(--mono);
   color: var(--ink);
   overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+  overflow-x: auto;
 }
 
 .bib-soon-code {
@@ -2784,45 +2789,91 @@ code { font-family: var(--mono); font-size: 0.88em; }
     justify-content: center;
     flex-wrap: wrap;
   }
+  .pill-divider, .hero-pill-sep { display: none; }
   .side-nav {
     top: auto;
     bottom: max(12px, env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    transform: none;
     flex-direction: row;
     gap: 2px;
     padding: 5px;
-    max-width: calc(100vw - 20px);
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
+  .side-nav::-webkit-scrollbar { display: none; }
   .side-nav.on-home {
     opacity: 0;
-    transform: translate(-50%, 18px);
+    transform: translateY(18px);
     pointer-events: none;
   }
   .side-tab {
     height: 30px;
     padding: 0 10px;
     font-size: 12px;
+    flex-shrink: 0;
   }
   .side-tab .tab-dot { display: none; }
 }
 
 @media (max-width: 720px) {
-  .hero { height: auto; min-height: 100svh; overflow: visible; padding: 26px 16px 22px; }
-  .hero-three-wrap { flex: none; height: 280px; }
-  .hero-media { height: auto; aspect-ratio: 16 / 9; }
+  html, body, main { overflow-x: clip; }
+  .hero { height: auto; min-height: 100svh; overflow: visible; padding: 22px 14px 20px; }
+  .hero-copy { padding: 0 2px; }
+  .hero-hx { font-size: clamp(34px, 10.5vw, 46px); }
+  .hero-sub { font-size: 14.5px; line-height: 1.42; }
+  .hero-authors { font-size: 13.5px; gap: 4px 12px; }
+  .hero-affils { gap: 10px 16px; }
+  .hero-author-note { font-size: 11px; gap: 4px 10px; }
+  .hero-three-wrap { flex: none; height: 260px; width: 100%; border-radius: 14px; }
+  .hero-stream-pill { top: 8px; right: 10px; padding: 5px 10px; font-size: 10.5px; border-radius: 10px; }
+  .hero-stream-pill .hp-copy { min-width: 118px; }
+  .hero-3d-bar-wrap { width: 100%; margin-top: 8px; }
+  .hero-3d-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+    border-radius: 14px;
+    padding: 4px 6px;
+    gap: 3px 4px;
+  }
+  .h3d-btn, .h3d-link { font-size: 10.5px; padding: 4px 6.5px; }
+  .h3d-hint, .h3d-sep { display: none; }
+  .hero-media {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+  }
+  .hero-media video {
+    object-fit: contain;
+    background: #ffffff;
+  }
+  .hero-cot-overlay { display: none; }
+  .dispatch-panel { width: 100%; height: 300px; }
   .hero-pill {
-    margin-top: 12px;
-    border-radius: 22px;
-    padding: 14px 16px;
+    margin-top: 10px;
+    width: 100%;
+    border-radius: 20px;
+    padding: 13px 14px;
     flex-direction: column;
     align-items: stretch;
     text-align: center;
   }
-  .hero-pill-btns { justify-content: center; flex-wrap: wrap; }
-  .page { padding: 32px 16px 76px; }
-  .studio-head, .demo-head, .gallery-head { flex-wrap: wrap; }
-  .gal-vcard { width: 82vw; }
-  .viewerBox, .viewerBox.tall { min-height: 420px; aspect-ratio: 4 / 3; }
+  .hero-pill-btns { justify-content: center; flex-wrap: wrap; gap: 7px; }
+  .page { padding: 28px 14px 96px; }
+  .studio-head, .demo-head, .gallery-head { flex-wrap: wrap; gap: 10px; }
+  .gal-legend { flex-wrap: wrap; gap: 6px; max-width: 100%; }
+  .gal-pill { font-size: 11px; padding: 5px 10px; }
+  .gal-vcard { width: min(316px, calc(100vw - 44px)); flex: 0 0 auto; }
+  .viewerBox, .viewerBox.tall { min-height: 360px; height: 390px; aspect-ratio: auto; border-radius: 14px; }
+  .studio-panel-host, .demo-panel-host { height: 420px; }
+  .val-stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .method-grid { grid-template-columns: 1fr; }
 }

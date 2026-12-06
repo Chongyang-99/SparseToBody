@@ -558,3 +558,59 @@ body.cinema-mode #chatDrawer {
   background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
 }
+
+/* Mobile embedded & portrait Demo Studio HUD (< 640px): zero overlap, horizontally scrollable pills */
+@media (max-width: 640px) {
+  #topRight { display: none !important; }
+  #topLeft {
+    left: 10px;
+    right: 10px;
+    top: 10px;
+    gap: 5px;
+    max-width: calc(100vw - 20px);
+  }
+  .brandCard { display: none !important; }
+  .brandCatRow, .topRow {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .brandCatRow::-webkit-scrollbar, .topRow::-webkit-scrollbar { display: none; }
+  .seg { flex-shrink: 0; padding: 2.5px; gap: 1.5px; }
+  .segBtn { font-size: 10px; padding: 4px 7px; white-space: nowrap; }
+  .catSeg {
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+    max-width: none !important;
+    border-radius: 999px;
+  }
+  .catSeg .segBtn { font-size: 9.5px; padding: 3.5px 7px; border-radius: 999px; gap: 4px; }
+  .catLabel {
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+    font-size: 9.5px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .catCount { font-size: 8.5px; padding: 1.5px 4.5px; }
+  .floorLbl { padding: 2px 5px; border-radius: 7px; white-space: nowrap; }
+  .floorLbl .rName { font-size: 8.8px; }
+  .floorLbl .rSub { display: none; }
+  #headBubbles { display: none !important; }
+  #dock {
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 0;
+    width: calc(100% - 20px);
+    max-width: calc(100% - 20px);
+    padding: 5px 10px;
+    gap: 7px;
+    box-sizing: border-box;
+  }
+  #scrubber { min-width: 0; flex: 1 1 auto; width: auto; }
+  .bootCard { width: min(280px, calc(100vw - 32px)); padding: 16px; }
+}

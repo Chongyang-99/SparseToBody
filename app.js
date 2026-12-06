@@ -3,6 +3,7 @@
   const sideNav = document.getElementById("sideNav");
   const sideTabs = Array.from(document.querySelectorAll(".side-tab[data-sec]"));
   const secEls = sideTabs.map((t) => document.getElementById(t.dataset.sec)).filter(Boolean);
+  let lastActiveSideId = "";
   function updateSideTabs() {
     const y = window.scrollY + 180;
     let activeId = "top";
@@ -14,6 +15,14 @@
     }
     if (sideNav) sideNav.classList.toggle("on-home", activeId === "top");
     sideTabs.forEach((t) => t.classList.toggle("active", t.dataset.sec === activeId));
+    if (activeId !== lastActiveSideId && window.innerWidth <= 960 && sideNav) {
+      lastActiveSideId = activeId;
+      const activeTab = sideTabs.find((t) => t.dataset.sec === activeId);
+      if (activeTab) {
+        const targetLeft = Math.max(0, activeTab.offsetLeft - (sideNav.clientWidth - activeTab.offsetWidth) * 0.5);
+        sideNav.scrollTo({ left: targetLeft, behavior: "smooth" });
+      }
+    }
   }
   window.addEventListener("scroll", updateSideTabs, { passive: true });
   updateSideTabs();

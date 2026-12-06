@@ -569,45 +569,59 @@ async function main() {
     syncCamButtons();
     const { cx, cz, minZ, maxZ, spanX, spanZ } = sceneBounds;
     const isCompact = !currentSharedWorld && spanX <= 4.1 && spanZ <= 1.65;
+    const setOverviewGoal = (pos, tgt) => {
+      if (camera.aspect < 1.45) {
+        const off = pos.clone().sub(tgt);
+        const horizLen = Math.hypot(off.x, off.z);
+        const halfTanH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * Math.max(0.55, camera.aspect);
+        const needHoriz = (spanX * 0.5 + 0.58) / halfTanH;
+        const aspectRatioScale = 1.56 / Math.max(0.58, camera.aspect);
+        const s = Math.max(aspectRatioScale, needHoriz / Math.max(0.5, horizLen));
+        const adjusted = new THREE.Vector3(
+          tgt.x + off.x * s,
+          tgt.y + off.y * (1 + (s - 1) * 0.42),
+          tgt.z + off.z * s
+        );
+        setCameraGoal(adjusted, tgt, snap);
+      } else {
+        setCameraGoal(pos, tgt, snap);
+      }
+    };
 
     if ((mode === "custom" || mode === "panoramic") && hasCustomViewerCamera(currentMeta)) {
       const vc = currentMeta.viewer_camera;
       // MuJoCo (mx, my, mz) -> Three.js (my, mz, mx)
       const px = vc.pos[1], py = vc.pos[2], pz = vc.pos[0];
       const tx = vc.target[1], ty = vc.target[2], tz = vc.target[0];
-      const drawerVisible = mode === "custom" && showChat && activeScript.length > 0 && !chatCollapsed;
+      const drawerVisible = mode === "custom" && showChat && activeScript.length > 0 && !chatCollapsed && !extDemoPanel;
       if (drawerVisible) {
         // Frame all 8 humanoids (including left kitchen stand & foreground RP1) cleanly left of the 336px Agent Dispatch drawer
-        setCameraGoal(
+        setOverviewGoal(
           new THREE.Vector3(px - 1.95, py + 0.58, pz + 0.42),
-          new THREE.Vector3(tx, ty - 0.04, tz + 0.42),
-          snap
+          new THREE.Vector3(tx, ty - 0.04, tz + 0.42)
         );
       } else {
-        setCameraGoal(
+        setOverviewGoal(
           new THREE.Vector3(px - 0.65, py + 0.25, pz - 0.10),
-          new THREE.Vector3(tx, ty - 0.05, tz - 0.10),
-          snap
+          new THREE.Vector3(tx, ty - 0.05, tz - 0.10)
         );
       }
       return;
     }
 
     if (mode === "34") {
-      const drawerOpen = showChat && activeScript.length > 0 && !chatCollapsed;
+      const drawerOpen = showChat && activeScript.length > 0 && !chatCollapsed && !extDemoPanel;
       if (isCompact) {
-        setCameraGoal(
+        setOverviewGoal(
           new THREE.Vector3(drawerOpen ? 4.0 : 3.4, 1.85, drawerOpen ? 3.7 : 3.2),
-          new THREE.Vector3(drawerOpen ? 0.55 : 0.0, 0.90, 0.10),
-          snap
+          new THREE.Vector3(drawerOpen ? 0.55 : 0.0, 0.90, 0.10)
         );
       } else {
         const rad = Math.max(spanX * (drawerOpen ? 0.98 : 0.86), spanZ * 1.10, 4.4);
         const shiftX = drawerOpen ? spanX * 0.16 : spanX * 0.04;
-        setCameraGoal(
+        setOverviewGoal(
           new THREE.Vector3(cx + shiftX + rad * 0.72, 2.05 + Math.max(0, rad - 4.4) * 0.28, cz + rad * 1.08),
-          new THREE.Vector3(cx + shiftX, 0.92, cz),
-          snap
+          new THREE.Vector3(cx + shiftX, 0.92, cz)
         );
       }
       return;
@@ -615,36 +629,33 @@ async function main() {
 
     if (mode === "left_34") {
       // Front-left elevated 3/4 (-X, +Y, +Z): puts +X open doors & putting lanes cleanly visible!
-      const drawerOpen = showChat && activeScript.length > 0 && !chatCollapsed;
+      const drawerOpen = showChat && activeScript.length > 0 && !chatCollapsed && !extDemoPanel;
       const rad = Math.max(spanX * (drawerOpen ? 0.98 : 0.88), spanZ * 0.96, 4.6);
       const shiftX = drawerOpen ? spanX * 0.14 : 0.0;
-      setCameraGoal(
+      setOverviewGoal(
         new THREE.Vector3(cx + shiftX - rad * 0.85, 2.35 + Math.max(0, rad - 4.4) * 0.28, cz + rad * 0.85),
-        new THREE.Vector3(cx + shiftX, 0.95, cz),
-        snap
+        new THREE.Vector3(cx + shiftX, 0.95, cz)
       );
       return;
     }
 
     if (mode === "rear_34") {
       // Behind robots (-Z) & slightly right (-X, shorter G1 side) looking forward (+Z) through doorways & thresholds!
-      const drawerOpen = showChat && activeScript.length > 0 && !chatCollapsed;
+      const drawerOpen = showChat && activeScript.length > 0 && !chatCollapsed && !extDemoPanel;
       const rad = Math.max(spanX * (drawerOpen ? 0.96 : 0.86), spanZ * 1.10, 4.4);
       const shiftX = drawerOpen ? -spanX * 0.14 : -spanX * 0.04;
-      setCameraGoal(
+      setOverviewGoal(
         new THREE.Vector3(cx + shiftX - rad * 0.68, 2.15 + Math.max(0, rad - 4.4) * 0.28, minZ - rad * 1.05 - 0.35),
-        new THREE.Vector3(cx + shiftX, 0.95, cz + Math.min(0.45, spanZ * 0.20)),
-        snap
+        new THREE.Vector3(cx + shiftX, 0.95, cz + Math.min(0.45, spanZ * 0.20))
       );
       return;
     }
 
     if (mode === "rear") {
       const dist = Math.max(5.15, spanX * 0.92 + spanZ * 0.30);
-      setCameraGoal(
+      setOverviewGoal(
         new THREE.Vector3(cx, 1.85 + Math.max(0, dist - 5.15) * 0.14, minZ - dist * 0.78 - 0.6),
-        new THREE.Vector3(cx, 0.92, cz + Math.min(0.40, spanZ * 0.18)),
-        snap
+        new THREE.Vector3(cx, 0.92, cz + Math.min(0.40, spanZ * 0.18))
       );
       return;
     }
@@ -678,41 +689,37 @@ async function main() {
       if (spanX <= 1.6 && loadedRobots.length <= 2) {
         // Tight studio profile framing for shared-world dual-robot interaction (e.g. Part 2I, Part 2P)
         const dist = Math.max(3.85, spanZ * 1.62);
-        setCameraGoal(
+        setOverviewGoal(
           new THREE.Vector3(cx + dist, 1.28, cz + 0.15),
-          new THREE.Vector3(cx, 0.90, cz),
-          snap
+          new THREE.Vector3(cx, 0.90, cz)
         );
       } else {
         const dist = Math.max(4.6, spanZ * 1.45 + spanX * 0.48);
-        setCameraGoal(
+        setOverviewGoal(
           new THREE.Vector3(sceneBounds.maxX + dist * 0.72, 1.38 + Math.max(0, spanZ - 1.8) * 0.12, cz),
-          new THREE.Vector3(cx, 0.86, cz),
-          snap
+          new THREE.Vector3(cx, 0.86, cz)
         );
       }
       return;
     }
 
-    // Default "front": centered in +Z looking back at robots
-    const drawerOpenFront = !currentSharedWorld && showChat && activeScript.length > 0 && !chatCollapsed;
+    // Default "front": centered in +Z looking back at robots (auto-pulls back cleanly on narrow mobile screens)
+    const drawerOpenFront = !currentSharedWorld && showChat && activeScript.length > 0 && !chatCollapsed && !extDemoPanel;
     if (isCompact && !drawerOpenFront) {
       const zDist = currentMeta?.demo_id === "part1_motion_suite" ? 6.05 : 5.15;
-      setCameraGoal(new THREE.Vector3(0.0, 1.55, zDist), new THREE.Vector3(0.0, 0.85, 0.0), snap);
+      setOverviewGoal(new THREE.Vector3(0.0, 1.55, zDist), new THREE.Vector3(0.0, 0.85, 0.0));
     } else if (drawerOpenFront) {
       const dist = Math.max(8.2, spanX * 1.40 + spanZ * 0.30);
       const shiftX = Math.max(0.54, spanX * 0.14);
-      setCameraGoal(
+      setOverviewGoal(
         new THREE.Vector3(cx + shiftX, 1.66 + Math.max(0, dist - 5.8) * 0.10, maxZ + dist * 0.80),
-        new THREE.Vector3(cx + shiftX, 0.88, cz),
-        snap
+        new THREE.Vector3(cx + shiftX, 0.88, cz)
       );
     } else {
       const dist = Math.max(5.15, spanX * 0.95 + spanZ * 0.28);
-      setCameraGoal(
+      setOverviewGoal(
         new THREE.Vector3(cx, 1.55 + Math.max(0, dist - 5.15) * 0.14, maxZ + dist * 0.78),
-        new THREE.Vector3(cx, 0.88, cz),
-        snap
+        new THREE.Vector3(cx, 0.88, cz)
       );
     }
   }
@@ -1333,6 +1340,7 @@ async function main() {
         selectCinemaCam("wide", true);
       }
     } else {
+      currentMeta = meta;
       camMode = resolveDefaultCam(meta);
       focusCamera("all", false, true);
     }
@@ -2189,7 +2197,7 @@ async function main() {
     pianoAudio.setEnabled(false);
     if (audioBtn) audioBtn.classList.remove("on");
   }
-  if (qs.has("mjCam")) {
+  if (qs.has("mjCam") && qs.get("embed") !== "1") {
     const nums = qs.get("mjCam").split(",").map(Number);
     if (nums.length === 6 && nums.every(Number.isFinite)) {
       setCameraGoal(new THREE.Vector3(nums[1], nums[2], nums[0]), new THREE.Vector3(nums[4], nums[5], nums[3]), true);
