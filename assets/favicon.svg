@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 76 76">
+  <rect x="-4" y="1" width="76" height="76" rx="18" fill="#ffffff"/>
+  <g transform="translate(0.5, -0.5)">
+    <path d="M50.5 16.0 C47.7 3.5 10.1 5.3 7.8 22.5 C7.3 39.0 60.3 44.5 59.8 57.5 C58.1 75.0 14.4 75.9 8.0 63.0" fill="none" stroke="#15803d" stroke-width="4.4" stroke-linecap="round" opacity="0.98"/>
+    <path d="M55.0 17.7 C50.4 5.0 12.5 6.2 10.6 24.0 C9.8 37.5 58.2 37.5 57.4 54.0 C56.0 72.9 17.4 74.8 13.0 61.7" fill="none" stroke="#22c55e" stroke-width="3.6" stroke-linecap="round" opacity="0.95"/>
+    <path d="M53.5 19.5 C49.5 6.5 14.5 6.5 13.0 24.5 C12.0 39.3 56.0 40.7 55.0 55.5 C54.0 73.8 16.5 73.8 11.5 60.5" fill="none" stroke="#14532d" stroke-width="5.8" stroke-linecap="round"/>
+    <path d="M51.7 21.7 C48.4 8.4 16.9 7.2 15.8 25.7 C14.5 41.7 53.5 43.7 52.2 56.9 C51.6 74.6 15.3 72.1 9.5 58.5" fill="none" stroke="#eab308" stroke-width="3.6" stroke-linecap="round" opacity="0.97"/>
+    <path d="M56.7 22.9 C51.4 9.4 19.1 7.8 18.4 26.7 C16.9 39.5 51.3 36.5 49.8 53.3 C49.6 72.5 18.5 71.1 14.9 57.3" fill="none" stroke="#dc2626" stroke-width="3.8" stroke-linecap="round" opacity="0.96"/>
+    <polygon points="54.2,8.0 55.8,12.0 60.0,12.2 56.7,14.9 57.8,19.0 54.2,16.7 50.6,19.0 51.7,14.9 48.4,12.2 52.6,12.0" fill="#fde047" stroke="#ca8a04" stroke-width="1.1" stroke-linejoin="round"/>
+    <circle cx="13.8" cy="24.2" r="3.3" fill="#dc2626" stroke="#ffffff" stroke-width="1.1"/>
+    <circle cx="12.9" cy="23.3" r="1.0" fill="#fecaca"/>
+    <circle cx="34.2" cy="40.0" r="3.2" fill="#facc15" stroke="#ffffff" stroke-width="1.1"/>
+    <circle cx="33.4" cy="39.1" r="0.95" fill="#fef9c3"/>
+    <circle cx="53.6" cy="56.2" r="3.3" fill="#dc2626" stroke="#ffffff" stroke-width="1.1"/>
+    <circle cx="52.8" cy="55.3" r="1.0" fill="#fecaca"/>
+    <circle cx="11.2" cy="61.2" r="3.0" fill="#facc15" stroke="#ffffff" stroke-width="1.0"/>
+    <circle cx="10.5" cy="60.5" r="0.9" fill="#fef9c3"/>
+    <polygon points="27.5,7.8 28.2,10.3 30.7,11.0 28.2,11.7 27.5,14.2 26.8,11.7 24.3,11.0 26.8,10.3" fill="#fde047" stroke="#eab308" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon points="37.5,65.8 38.2,68.3 40.7,69.0 38.2,69.7 37.5,72.2 36.8,69.7 34.3,69.0 36.8,68.3" fill="#fde047" stroke="#eab308" stroke-width="0.6" stroke-linejoin="round"/>
+  </g>
+</svg>
