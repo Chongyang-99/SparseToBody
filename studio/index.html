@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SParseToBody Live Studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Top-left: brand, live connection status, embodiment switcher, mode switcher -->
+  <div id="topLeft" class="panel">
+    <div class="brand">
+      <span class="brandTitle">SParseToBody</span>
+      <span class="brandSub">Live Studio</span>
+      <span id="connPill" class="connPill offline">
+        <span class="connDot"></span>
+        <span id="connText">Connecting WBC…</span>
+      </span>
+    </div>
+    <div class="topRow">
+      <div id="modeSeg" class="seg glass" role="tablist" aria-label="Driver mode">
+        <button class="segBtn on" data-mode="live" title="Live MuJoCo 4.0 + Pure DeploySparse5 WBC">Live WBC</button>
+        <button class="segBtn" data-mode="replay" title="Pre-recorded 5-finger showcase replay">Replay</button>
+      </div>
+      <div id="robotSeg" class="seg glass" role="tablist" aria-label="Select embodiment">
+        <button class="segBtn on" data-focus="all" title="All embodiments (0)">All</button>
+        <button class="segBtn" data-focus="g1" title="Unitree G1 + Inspire (1)">G1</button>
+        <button class="segBtn" data-focus="rp1" title="RoboParty RP1 + DH116S (2)">RP1</button>
+        <button class="segBtn" data-focus="a3u" title="AgiBot A3U + OmniHand (3)">A3U</button>
+        <button class="segBtn" data-focus="h2" title="Unitree H2 + Dex5 (4)">H2</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-right: compact view & studio toggles -->
+  <div id="topRight" class="panel">
+    <div class="seg glass">
+      <button id="panelBtn" class="segBtn on" title="Toggle Live WBC Inspector (I)">Panel</button>
+      <button id="gizmoBtn" class="segBtn on" title="Toggle 3D Drag Gizmos (M)">Gizmos</button>
+      <button id="triadBtn" class="segBtn on" title="Toggle 6D Orientation RGB Axes (A)">6D Axes</button>
+      <button id="handsBtn" class="segBtn" title="Close-up on 5-finger hands (H)">Hands</button>
+      <button id="gridBtn" class="segBtn on" title="Toggle floor grid (G)">Grid</button>
+      <button id="paperBtn" class="segBtn" title="Pure white #FFFFFF hero studio mode (W)">Pure White</button>
+      <button id="labelsBtn" class="segBtn on" title="Toggle floor captions (L)">Labels</button>
+    </div>
+  </div>
+
+  <!-- Blender-style floating 6D Manipulation Gizmo (top-right of viewport, left of right Panel) -->
+  <div id="gizmoHudBg" aria-hidden="true"></div>
+  <div id="gizmoHud" title="Drag RGB arrows to move · Drag RGB arcs to rotate (synced with camera)">
+    <div id="gizmoHudLabel" class="gizmoHudLabel">
+      <span id="gizmoHudDot" class="dotBlue"></span>
+      <span id="gizmoHudText">L-Hand</span>
+    </div>
+  </div>
+
+  <!-- Right-side Apple Frosted-Glass Live Sparse5 Target Inspector -->
+  <aside id="inspector" class="panel glass dense" aria-label="Live Sparse5 WBC Controls">
+    <div class="inspHead">
+      <div>
+        <div class="inspTitle">Sparse5 Live Targets</div>
+        <div class="inspSub">Hands + Feet + Pelvis · Zero Arm IK</div>
+      </div>
+      <div id="syncSeg" class="miniSeg">
+        <button class="miniBtn on" data-sync="true" title="Synchronize targets across all 4 humanoids">4 Sync</button>
+        <button class="miniBtn" data-sync="false" title="Control only the selected robot">Single</button>
+      </div>
+    </div>
+
+    <div class="inspBody">
+      <!-- Quick Whole-Body Presets -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span>Quick Presets</span>
+          <span class="secHint">double-click slider to zero</span>
+        </div>
+        <div class="presetGrid">
+          <button class="chipBtn" data-preset="neutral">Neutral</button>
+          <button class="chipBtn" data-preset="bow" title="Deep balanced forward bow (Torso + hip hinge)">Bow</button>
+          <button class="chipBtn" data-preset="twist6d" title="Live 6D wrist Roll/Pitch/Yaw + torso rotation">6D Rot</button>
+          <button class="chipBtn" data-preset="squat">Squat</button>
+          <button class="chipBtn" data-preset="pedal" title="Single-leg right foot lift (pedal press)">Pedal</button>
+          <button class="chipBtn warn" id="pushBtn" title="Apply sideways pelvis push impulse">Push!</button>
+        </div>
+      </section>
+
+      <!-- 3D Gizmo Selector (All 6 Sparse5 Keypoints!) -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span>3D Drag Gizmo</span>
+          <div class="miniSeg">
+            <button class="miniBtn on" data-tmode="6d" title="Unified 6D Move + Rotate Gizmo (Q)">6D</button>
+            <button class="miniBtn" data-tmode="translate" title="Translate Only (T)">Move</button>
+            <button class="miniBtn" data-tmode="rotate" title="Rotate Only (E)">Rot</button>
+            <button class="miniBtn" data-tmode="off" title="Hide floating 3D Gizmo">Off</button>
+          </div>
+        </div>
+        <div class="gizmoGrid">
+          <button class="chipBtn on" data-kp="lwrist"><span class="dotBlue"></span>L-Hand</button>
+          <button class="chipBtn" data-kp="rwrist"><span class="dotAmber"></span>R-Hand</button>
+          <button class="chipBtn" data-kp="torso" title="Upper-body Torso (Bow / Lean / Twist)"><span class="dotCyan"></span>Torso</button>
+          <button class="chipBtn" data-kp="lankle"><span class="dotGreen"></span>L-Foot</button>
+          <button class="chipBtn" data-kp="rankle"><span class="dotViolet"></span>R-Foot</button>
+          <button class="chipBtn" data-kp="pelvis" title="Lower-body Pelvis (Squat / Shift / Hip RPY)"><span class="dotSlate"></span>Pelvis</button>
+        </div>
+        <div class="toggleGrid">
+          <label class="chkLabel" title="Scale target offsets proportionally to each robot's height">
+            <input type="checkbox" id="chkScaleHeight" checked>
+            <span>Height Scale</span>
+          </label>
+          <label class="chkLabel" title="Auto-shift CoM over stance foot when lifting one foot">
+            <input type="checkbox" id="chkAutoBalance" checked>
+            <span>Auto CoM</span>
+          </label>
+          <label class="chkLabel" title="Mirror Left/Right sliders symmetrically">
+            <input type="checkbox" id="chkMirrorHands">
+            <span>Mirror L/R</span>
+          </label>
+          <label class="chkLabel" title="Pin wrist targets in world space when squatting">
+            <input type="checkbox" id="chkWorldLock">
+            <span>World Lock</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Left Wrist Sliders -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span><span class="dotBlue"></span>Left Hand (6D Pose)</span>
+          <button class="linkBtn" id="toggleLRot">RPY ▴</button>
+        </div>
+        <div class="sliderStack">
+          <div class="sRow"><span>ΔX Fwd</span><input type="range" data-key="lwrist_dx" min="-0.25" max="0.55" step="0.01" value="0"><b data-val="lwrist_dx">+0.00m</b></div>
+          <div class="sRow"><span>ΔY Side</span><input type="range" data-key="lwrist_dy" min="-0.38" max="0.38" step="0.01" value="0"><b data-val="lwrist_dy">+0.00m</b></div>
+          <div class="sRow"><span>ΔZ Up</span><input type="range" data-key="lwrist_dz" min="-0.24" max="0.65" step="0.01" value="0"><b data-val="lwrist_dz">+0.00m</b></div>
+          <div class="rotGroup" id="lRotGroup">
+            <div class="sRow"><span>Roll</span><input type="range" data-key="lwrist_roll" min="-1.4" max="1.4" step="0.02" value="0"><b data-val="lwrist_roll">0°</b></div>
+            <div class="sRow"><span>Pitch</span><input type="range" data-key="lwrist_pitch" min="-1.4" max="1.4" step="0.02" value="0"><b data-val="lwrist_pitch">0°</b></div>
+            <div class="sRow"><span>Yaw</span><input type="range" data-key="lwrist_yaw" min="-1.4" max="1.4" step="0.02" value="0"><b data-val="lwrist_yaw">0°</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Wrist Sliders -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span><span class="dotAmber"></span>Right Hand (6D Pose)</span>
+          <button class="linkBtn" id="toggleRRot">RPY ▴</button>
+        </div>
+        <div class="sliderStack">
+          <div class="sRow"><span>ΔX Fwd</span><input type="range" data-key="rwrist_dx" min="-0.25" max="0.55" step="0.01" value="0"><b data-val="rwrist_dx">+0.00m</b></div>
+          <div class="sRow"><span>ΔY Side</span><input type="range" data-key="rwrist_dy" min="-0.38" max="0.38" step="0.01" value="0"><b data-val="rwrist_dy">+0.00m</b></div>
+          <div class="sRow"><span>ΔZ Up</span><input type="range" data-key="rwrist_dz" min="-0.24" max="0.65" step="0.01" value="0"><b data-val="rwrist_dz">+0.00m</b></div>
+          <div class="rotGroup" id="rRotGroup">
+            <div class="sRow"><span>Roll</span><input type="range" data-key="rwrist_roll" min="-1.4" max="1.4" step="0.02" value="0"><b data-val="rwrist_roll">0°</b></div>
+            <div class="sRow"><span>Pitch</span><input type="range" data-key="rwrist_pitch" min="-1.4" max="1.4" step="0.02" value="0"><b data-val="rwrist_pitch">0°</b></div>
+            <div class="sRow"><span>Yaw</span><input type="range" data-key="rwrist_yaw" min="-1.4" max="1.4" step="0.02" value="0"><b data-val="rwrist_yaw">0°</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Left Foot (Ankle) Sliders -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span><span class="dotGreen"></span>Left Foot (Ankle)</span>
+          <button class="linkBtn" id="toggleLFRot">RPY ▾</button>
+        </div>
+        <div class="sliderStack">
+          <div class="sRow"><span>ΔX Step</span><input type="range" data-key="lankle_dx" min="-0.25" max="0.32" step="0.01" value="0"><b data-val="lankle_dx">+0.00m</b></div>
+          <div class="sRow"><span>ΔY Side</span><input type="range" data-key="lankle_dy" min="-0.20" max="0.22" step="0.01" value="0"><b data-val="lankle_dy">+0.00m</b></div>
+          <div class="sRow"><span>ΔZ Lift</span><input type="range" data-key="lankle_dz" min="0.00" max="0.30" step="0.01" value="0"><b data-val="lankle_dz">+0.00m</b></div>
+          <div class="rotGroup collapsed" id="lfRotGroup">
+            <div class="sRow"><span>Roll</span><input type="range" data-key="lankle_roll" min="-0.7" max="0.7" step="0.02" value="0"><b data-val="lankle_roll">0°</b></div>
+            <div class="sRow"><span>Pitch</span><input type="range" data-key="lankle_pitch" min="-0.7" max="0.7" step="0.02" value="0"><b data-val="lankle_pitch">0°</b></div>
+            <div class="sRow"><span>Yaw</span><input type="range" data-key="lankle_yaw" min="-0.8" max="0.8" step="0.02" value="0"><b data-val="lankle_yaw">0°</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Foot (Ankle) Sliders -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span><span class="dotViolet"></span>Right Foot (Ankle)</span>
+          <button class="linkBtn" id="toggleRFRot">RPY ▾</button>
+        </div>
+        <div class="sliderStack">
+          <div class="sRow"><span>ΔX Step</span><input type="range" data-key="rankle_dx" min="-0.25" max="0.32" step="0.01" value="0"><b data-val="rankle_dx">+0.00m</b></div>
+          <div class="sRow"><span>ΔY Side</span><input type="range" data-key="rankle_dy" min="-0.22" max="0.20" step="0.01" value="0"><b data-val="rankle_dy">+0.00m</b></div>
+          <div class="sRow"><span>ΔZ Lift</span><input type="range" data-key="rankle_dz" min="0.00" max="0.30" step="0.01" value="0"><b data-val="rankle_dz">+0.00m</b></div>
+          <div class="rotGroup collapsed" id="rfRotGroup">
+            <div class="sRow"><span>Roll</span><input type="range" data-key="rankle_roll" min="-0.7" max="0.7" step="0.02" value="0"><b data-val="rankle_roll">0°</b></div>
+            <div class="sRow"><span>Pitch</span><input type="range" data-key="rankle_pitch" min="-0.7" max="0.7" step="0.02" value="0"><b data-val="rankle_pitch">0°</b></div>
+            <div class="sRow"><span>Yaw</span><input type="range" data-key="rankle_yaw" min="-0.8" max="0.8" step="0.02" value="0"><b data-val="rankle_yaw">0°</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Torso (Upper Body Bow / Lean / Twist) -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span><span class="dotCyan"></span>Torso (Bow / 俯身)</span>
+          <span class="secHint">kp[1] upper body</span>
+        </div>
+        <div class="sliderStack">
+          <div class="sRow"><span>Pitch</span><input type="range" data-key="torso_pitch" min="-0.25" max="0.72" step="0.02" value="0"><b data-val="torso_pitch">0°</b></div>
+          <div class="sRow"><span>Roll</span><input type="range" data-key="torso_roll" min="-0.35" max="0.35" step="0.02" value="0"><b data-val="torso_roll">0°</b></div>
+          <div class="sRow"><span>Yaw</span><input type="range" data-key="torso_yaw" min="-0.55" max="0.55" step="0.02" value="0"><b data-val="torso_yaw">0°</b></div>
+        </div>
+      </section>
+
+      <!-- Pelvis (Waist Root / Squat / Hip RPY) -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span><span class="dotSlate"></span>Pelvis (Waist / 腰部)</span>
+          <button class="linkBtn" id="togglePelvisRot">Hip RPY ▾</button>
+        </div>
+        <div class="sliderStack">
+          <div class="sRow"><span>Squat ΔZ</span><input type="range" data-key="pelvis_dz" min="-0.30" max="0.04" step="0.01" value="0"><b data-val="pelvis_dz">+0.00m</b></div>
+          <div class="sRow"><span>Shift ΔX</span><input type="range" data-key="pelvis_dx" min="-0.14" max="0.14" step="0.01" value="0"><b data-val="pelvis_dx">+0.00m</b></div>
+          <div class="sRow"><span>Shift ΔY</span><input type="range" data-key="pelvis_dy" min="-0.12" max="0.12" step="0.01" value="0"><b data-val="pelvis_dy">+0.00m</b></div>
+          <div class="sRow"><span>Body Yaw</span><input type="range" data-key="pelvis_yaw" min="-0.55" max="0.55" step="0.02" value="0"><b data-val="pelvis_yaw">0°</b></div>
+          <div class="rotGroup collapsed" id="pelvisRotGroup">
+            <div class="sRow"><span>P. Pitch</span><input type="range" data-key="pelvis_pitch" min="-0.22" max="0.55" step="0.02" value="0"><b data-val="pelvis_pitch">0°</b></div>
+            <div class="sRow"><span>P. Roll</span><input type="range" data-key="pelvis_roll" min="-0.30" max="0.30" step="0.02" value="0"><b data-val="pelvis_roll">0°</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5-Finger Dexterous Hands -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span>5-Finger Dexterous Hands</span>
+          <div class="miniSeg" id="handModeSeg">
+            <button class="miniBtn on" data-hmode="power">Power</button>
+            <button class="miniBtn" data-hmode="pinch">Pinch</button>
+            <button class="miniBtn" data-hmode="hook">Hook</button>
+          </div>
+        </div>
+        <div class="sliderStack">
+          <div class="sRow"><span>L-Hand</span><input type="range" data-key="lhand_closure" min="0" max="1" step="0.02" value="0"><b data-val="lhand_closure">0%</b></div>
+          <div class="sRow"><span>R-Hand</span><input type="range" data-key="rhand_closure" min="0" max="1" step="0.02" value="0"><b data-val="rhand_closure">0%</b></div>
+        </div>
+      </section>
+
+      <!-- Live Telemetry Table -->
+      <section class="inspSec">
+        <div class="secHead">
+          <span>Live Tracking Telemetry</span>
+          <span id="hzReadout" class="secHint">-- Hz</span>
+        </div>
+        <div id="telemetryList" class="teleList"></div>
+      </section>
+    </div>
+
+    <div class="inspFoot">
+      <button id="resetAllBtn" class="footBtn primary">Reset Pose (R)</button>
+      <button id="copyJsonBtn" class="footBtn">Copy Targets</button>
+    </div>
+  </aside>
+
+  <!-- Floor-anchored subtle robot labels -->
+  <div id="floorLabels" aria-hidden="true"></div>
+
+  <!-- Bottom-center: Apple 52px frosted-glass dock -->
+  <div id="dock" class="panel glass">
+    <button id="resetBtn" class="iconBtn" title="Reset pose & camera (R)" aria-label="Reset">
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.4 8a4.6 4.6 0 1 0 1.6-3.5"/>
+        <path d="M2.1 2.3v3.4h3.4"/>
+      </svg>
+    </button>
+    <button id="playBtn" class="iconBtn" title="Play / Pause (Space)" aria-label="Play or pause"></button>
+    <span class="sep"></span>
+
+    <!-- Replay timeline scrubber -->
+    <div id="replayDockPart" class="scrubberWrap hidden">
+      <div class="phaseRow">
+        <span id="phaseLabel">NEURAL BOOT · AWAKENING</span>
+        <span id="frameReadout">00 / 349</span>
+      </div>
+      <input id="scrubber" type="range" min="0" max="349" step="0.1" value="0" aria-label="Timeline">
+    </div>
+
+    <!-- Live WBC status readout -->
+    <div id="liveDockPart" class="liveReadout">
+      <span class="liveTitle">UNIFIED 6D GIZMO · DRAG ARROWS (MOVE) OR RINGS (ROTATE)</span>
+      <span id="liveSub" class="liveSub">SParseToBody · Pure DeploySparse5 WBC · Click Any Dot</span>
+    </div>
+
+    <span class="sep"></span>
+    <button id="speedBtn" class="pillBtn hidden" title="Cycle replay speed">1.0×</button>
+    <button id="dockHandsBtn" class="pillBtn" title="Toggle 5-finger close-up (H)">Hands</button>
+  </div>
+
+  <!-- Boot progress pill -->
+  <div id="boot" class="panel glass dense">
+    <div id="bootMsg">Loading SParseToBody embodiments…</div>
+    <div id="bootBar"><div id="bootFill"></div></div>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+  <script src="../config.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

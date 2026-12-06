@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SparseToBody: Whole-Body &amp; Multi-Robot Demo Studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="topLeft" class="panel">
+    <div class="brandCatRow">
+      <div class="brandCard glass"><span class="brandTitle">SparseToBody</span></div>
+      <div id="catSeg" class="seg glass catSeg" role="tablist" aria-label="Select category"></div>
+    </div>
+    <div class="topRow">
+      <div id="demoSeg" class="seg glass taskSeg" role="tablist" aria-label="Select task"></div>
+      <div id="robotSeg" class="seg glass" role="tablist" aria-label="Select embodiment"></div>
+    </div>
+    <div id="cinemaCamRow" class="topRow cinemaOnly">
+      <div id="cinemaCamSeg" class="seg glass cinemaCamSeg" role="tablist" aria-label="Cinema Camera Presets">
+        <button class="segBtn on" data-cinema-cam="wide" title="Wide Cinema Overview">Wide Cinema</button>
+        <button class="segBtn" data-cinema-cam="tree" title="Christmas Tree &amp; Step-Stool">Tree &amp; Stool</button>
+        <button class="segBtn" data-cinema-cam="hearth" title="Stone Hearth &amp; Wreath">Hearth &amp; Wreath</button>
+        <button class="segBtn" data-cinema-cam="banquet" title="Banquet Feast Table">Banquet Feast</button>
+        <button class="segBtn" data-cinema-cam="stage" title="Live Concert Stage">Concert Stage</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="topRight" class="panel">
+    <div class="seg glass">
+      <button id="trajBtn" class="segBtn on" title="Toggle 6D Planned Bézier Trajectories (K)">Plan Traj</button>
+      <button id="triadBtn" class="segBtn on" title="Toggle 6D Keypoint Axes (T)">6D Axes</button>
+      <button id="angleBtn" class="segBtn" title="Toggle 3/4 Oblique Camera (C)">3/4 View</button>
+      <button id="rearBtn" class="segBtn" title="Toggle Rear 3/4 Camera looking forward (B)">Rear View</button>
+      <button id="handsBtn" class="segBtn" title="Close-up on 5-finger hands (H)">Hands</button>
+    </div>
+    <div class="seg glass">
+      <button id="gridBtn" class="segBtn on" title="Toggle floor grid (G)">Grid</button>
+      <button id="paperBtn" class="segBtn" title="Pure white #FFFFFF Teaser mode (W)">Pure White</button>
+      <button id="labelsBtn" class="segBtn on" title="Toggle floor labels (L)">Labels</button>
+      <button id="hudBtn" class="segBtn on" title="Toggle HUD (U)">HUD</button>
+      <button id="audioBtn" class="segBtn pianoOnly" title="Toggle Physics-Driven Piano Sound (S)">Audio</button>
+      <button id="chatBtn" class="segBtn on" title="Toggle Agent Dispatch & Commands (M)">Agent</button>
+    </div>
+  </div>
+
+  <div id="floorLabels"></div>
+  <div id="headBubbles"></div>
+
+  <aside id="chatDrawer" class="glass hidden" aria-label="Agent Dispatch Code">
+    <div class="chatHeader">
+      <div class="chatTitleWrap">
+        <span class="chatLiveDot"></span>
+        <span id="chatTitle">Agent Dispatch</span>
+      </div>
+      <div class="chatControls">
+        <div class="langSeg" role="group" aria-label="Language">
+          <button id="langEnBtn" class="langBtn on" type="button" title="English">EN</button>
+          <button id="langZhBtn" class="langBtn" type="button" title="中文">中</button>
+        </div>
+        <button id="chatMinBtn" class="chatIconBtn" type="button" title="Collapse panel">−</button>
+      </div>
+    </div>
+    <div id="chatRoster" class="agentFilterBar" role="tablist" aria-label="Filter robot dispatch"></div>
+    <div id="chatBody" class="agentBody"></div>
+  </aside>
+
+  <div id="dock" class="glass">
+    <button id="playBtn" class="dockBtn" title="Play / Pause (Space)"></button>
+    <button id="resetBtn" class="dockBtn" title="Reset (R)">↺</button>
+    <input id="scrubber" type="range" min="0" max="100" value="0" step="0.1" aria-label="Timeline">
+    <span id="frameLabel" class="mono">0.0s</span>
+    <button id="speedBtn" class="dockChip mono" title="Playback speed">1.0×</button>
+  </div>
+
+  <div id="boot">
+    <div class="bootCard glass">
+      <div class="bootTitle">SparseToBody Demo Studio</div>
+      <div id="bootMsg" class="bootMsg">Loading 6D trajectories…</div>
+      <div class="bootTrack"><div id="bootFill"></div></div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <script src="../config.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

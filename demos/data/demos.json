@@ -1,0 +1,202 @@
+{
+  "demos": [
+    {
+      "id": "part1_motion_suite",
+      "category": "core",
+      "short_label": "6D Motion Suite",
+      "display_title": "Keypoint Control: 30.4s Full-Body Suite",
+      "title": "Keypoint Control: 30.4s Full-Body Suite",
+      "subtitle": "4 Heterogeneous Humanoids, 12-Phase 6D Tracking, 180\u00b0 Turns, B\u00e9zier Walking & Single-Leg Crane Balance",
+      "json": "./data/part1_motion_suite.json"
+    },
+    {
+      "id": "part2b_pedal_trash",
+      "category": "whole_body",
+      "short_label": "Pedal Trash",
+      "display_title": "Whole-Body Loco-Manipulation: Can Grasp, 6D Turn & Foot-Pedal Bin",
+      "title": "Part 2B: Can Grasp + 6D Turn + Foot-Pedal Bin Drop",
+      "subtitle": "Generated via SparseToBody Planner Skill, 5-Finger Can Grasp + 6D Stepping Turn + Foot-Pedal Press & Palm-Down Release, Pure Sparse5 WBC",
+      "json": "./data/part2b_pedal_trash.json"
+    },
+    {
+      "id": "part2c_foot_door_kick",
+      "category": "whole_body",
+      "short_label": "Door Kick & Step",
+      "display_title": "Whole-Body Loco-Manipulation: Hands-Full Foot Door Kick & Threshold",
+      "title": "Part 2C: Hands-Full Foot Door Kick & Threshold Crossing",
+      "subtitle": "Generated via SparseToBody Planner Skill, 10-Finger Box Carry + 6D Foot Door Kick + Physical Threshold Step-Over + Far-Side Delivery, Pure Sparse5 WBC",
+      "json": "./data/part2c_foot_door_kick.json"
+    },
+    {
+      "id": "part2d_door_pull",
+      "category": "whole_body",
+      "short_label": "Door Pull & Walk",
+      "display_title": "Whole-Body Loco-Manipulation: Arc Door Pull & Walk-Through",
+      "title": "Part 2D: Whole-Body Arc Door Pull & Walk-Through",
+      "subtitle": "Full-Size 1.18m Architectural Door, 6D Wrist & Heel-Toe Footstep Retreat + Silky Doorway Walk-Through, Pure Sparse5 WBC",
+      "json": "./data/part2d_door_pull.json"
+    },
+    {
+      "id": "part2e_tray_carry_walk",
+      "category": "whole_body",
+      "short_label": "Tray Balance Walk",
+      "display_title": "Whole-Body Loco-Manipulation: Tray & Can 3m Balance Walk",
+      "title": "Part 2E: Tray Balance + 3m Silky 6D Walk",
+      "subtitle": "6D Palm-Up Tray Stabilization + 3.0m Symmetric Heel-Toe 6D Walk + Banquet Table Placement, Pure Sparse5 WBC",
+      "json": "./data/part2e_tray_carry_walk.json"
+    },
+    {
+      "id": "part2f_low_to_high_shelf",
+      "category": "whole_body",
+      "short_label": "Kneel-to-Shelf",
+      "display_title": "Whole-Body Loco-Manipulation: Single-Knee Kneel to High Shelf",
+      "title": "Part 2F: Low-to-High Shelf Transfer",
+      "subtitle": "Generated via SparseToBody Planner Skill, Floor Single-Knee Kneel Pickup -> Athletic Stand-Up -> 6D Curved Walk-Turn -> High Overhead Shelf Placement, 100% Pure Sparse5 WBC",
+      "json": "./data/part2f_low_to_high_shelf.json"
+    },
+    {
+      "id": "part2g_garment_rack",
+      "category": "whole_body",
+      "short_label": "Garment Rack Walk",
+      "display_title": "Whole-Body Loco-Manipulation: Garment Rack 3m Carry & Place",
+      "title": "Part 2G: Oversized Garment Rack 3m Carry & Place",
+      "subtitle": "Generated via SparseToBody Planner Skill, 6D Wrist Rotation + 10-Finger Power Wrap + 3m Silky 6D Gait + Upright Floor Placement, 100% Pure Sparse5 WBC",
+      "json": "./data/part2g_garment_rack.json"
+    },
+    {
+      "id": "part2h_step_platform",
+      "category": "whole_body",
+      "short_label": "Stair Podium",
+      "display_title": "Whole-Body Loco-Manipulation: 2-Step Podium Box Climb (0.24 m)",
+      "title": "Part 2H: Stair Podium Box Carry & Delivery (0.24 m Climb)",
+      "subtitle": "Generated via SparseToBody Planner Skill, 10-Finger Box Pickup + 2-Step Architectural Podium Climb (0 \u2192 0.12 \u2192 0.24 m) + Flat Podium Table Delivery, Pure Sparse5 WBC",
+      "json": "./data/part2h_step_platform.json"
+    },
+    {
+      "id": "part2i_dual_handshake",
+      "category": "dual",
+      "short_label": "Social Greeting",
+      "display_title": "Dual Humanoids Interaction: G1 \u00d7 A3U Social Greeting Combo",
+      "title": "Dual Humanoids Interaction: G1 \u00d7 A3U Social Greeting Combo",
+      "subtitle": "ONE Shared MuJoCo 4.0 World, 3-Act Pure Dual DeploySparse5 6D WBC, 4-Finger Handshake \u2192 Overhead High-Five \u2192 Chest-High Fist-Bump",
+      "json": "./data/part2i_dual_handshake.json"
+    },
+    {
+      "id": "part2j_4robot_table",
+      "title": "Part 2J: 4-Humanoid Giant Table Co-Transport",
+      "subtitle": "All 4 Heterogeneous Humanoids (A3U, G1, RP1, H2) Alternating Tall+Short on Each Edge, Tall Robots Walk Crouched to Match Short Teammates, 40 Real 5-Finger Hands + Centered Free Red Can, 100% Pure Sparse5 WBC",
+      "json": "./data/part2j_4robot_table.json",
+      "category": "team",
+      "short_label": "Giant Table Carry",
+      "display_title": "Humanoids Team Coordination: Checkerboard Giant Table Co-Transport"
+    },
+    {
+      "id": "part2k_coop_door_table",
+      "category": "team",
+      "short_label": "Door-Table Loop",
+      "display_title": "Humanoids Team Coordination: 5-Act Door, Table & Tray Round-Trip",
+      "title": "Part 2K: 5-Act 4-Humanoid Round-Trip Door, Table & Tray Coop",
+      "subtitle": "G1 5-Finger Handle Open -> A3U+H2 Table Delivery -> RP1 Tray+Can Serve -> Loaded Table Return -> G1 Pulls Door Shut & Retreats, Pure Sparse5 WBC",
+      "json": "./data/part2k_coop_door_table.json"
+    },
+    {
+      "id": "part2l_4robot_beam_scurve",
+      "title": "Part 2L: 4-Humanoid 3.4m Beam S-Curve Slalom",
+      "subtitle": "All 4 Heterogeneous Humanoids (G1 1.27m, RP1 1.35m, H2 1.80m, A3U 1.85m) in ONE Shared MuJoCo 4.0 World, Synchronized Rigid-Formation SE(3)/SE(2) S-Curve Around Pillars, 8 Real 5-Finger Hands, Pure DeploySparse5 WBC",
+      "json": "./data/part2l_4robot_beam_scurve.json",
+      "category": "team",
+      "short_label": "Beam S-Curve",
+      "display_title": "Humanoids Team Coordination: 3.4m Beam S-Curve Pillar Slalom"
+    },
+    {
+      "id": "part2m_dual_handover",
+      "category": "dual",
+      "short_label": "Mid-Air Handover",
+      "display_title": "Dual Humanoids Interaction: RP1 \u2192 H2 Mid-Air Box Handover",
+      "title": "Part 2M: Dual-Humanoid Mid-Air Box Handover & High Shelf",
+      "subtitle": "RP1 (1.35m) & H2 (1.80m) in ONE Shared MuJoCo 4.0 World, Stand Pickup -> Mid-Air Simultaneous 20-Finger Transfer -> High-Shelf Placement, 100% Pure Sparse5 WBC",
+      "json": "./data/part2m_dual_handover.json"
+    },
+    {
+      "id": "part2o_stool_assist",
+      "category": "dual",
+      "short_label": "Step-Stool Assist",
+      "display_title": "Dual Humanoids Interaction: A3U \u2192 G1 Step-Stool Assist",
+      "title": "Dual Humanoids Interaction: Step-Stool Assist (A3U \u00d7 G1)",
+      "subtitle": "A3U (1.85m) Vertical-Downward 4-Finger Dead-Level Stool Delivery (<=11.4deg) -> G1 (1.27m) Centered 10-Finger Box Grasp & Stool Climb (<=14.5deg) -> 0.00deg High-Shelf Placement, 100% Pure Sparse5 WBC",
+      "json": "./data/part2o_stool_assist.json"
+    },
+    {
+      "id": "part2p_table_slide",
+      "category": "dual",
+      "short_label": "Table-Slide Pass",
+      "display_title": "Dual Humanoids Interaction: RP1 \u2192 A3U Table-Slide Pass",
+      "title": "Dual Humanoids Interaction: RP1 \u00d7 A3U Table-Slide Pass",
+      "subtitle": "RP1 (1.35m) & A3U (1.85m) in ONE Shared MuJoCo 4.0 World, High-Impulse \u03bc=1.0 Wrist-Flick Slide (4.3 m/s) -> 0.88m Untouched Glide -> C\u00b2 Concave-Lens Backstop Catch & Curved Toast, Pure Sparse5 WBC",
+      "json": "./data/part2p_table_slide.json"
+    },
+    {
+      "id": "part2q_podium_relay_pivot",
+      "title": "Part 2Q: Podium Relay & 90\u00b0 Carousel Pivot",
+      "subtitle": "All 4 Heterogeneous Humanoids in ONE Shared MuJoCo 4.0 World, Tall A3U/H2 Floor Delivery + Short G1/RP1 +0.24m Podium Climb, 40-Finger Mid-Air Handover, Elevated 90\u00b0 Rigid-Formation Carousel Pivot, Pure DeploySparse5 WBC",
+      "json": "./data/part2q_podium_relay_pivot.json",
+      "category": "team",
+      "short_label": "Podium Relay 90\u00b0",
+      "display_title": "Humanoids Team Coordination: Podium Relay & 90\u00b0 Carousel Pivot"
+    },
+    {
+      "id": "part2r_heavy_crate_push",
+      "category": "whole_body",
+      "short_label": "Heavy Crate Push",
+      "display_title": "Whole-Body Loco-Manipulation: Non-Prehensile Heavy Crate Push",
+      "title": "Part 2R: Heavy Crate Push",
+      "subtitle": "SparseToBody Skill, Pure DeploySparse5 6D WBC, Real 5-Finger Friction",
+      "json": "./data/part2r_heavy_crate_push.json"
+    },
+    {
+      "id": "part2s_piano_play",
+      "title": "Dexterous Manipulation: Seated Piano Recital (All I Want for Christmas Is You)",
+      "subtitle": "All 4 Heterogeneous Humanoids Sit on Full-Size Concert Bench, Depress Spring-Hinged Brass Sustain Pedal, and Play Mariah Carey's All I Want for Christmas Is You on a 1.16m 49-Key Steinway Concert Upright, Pure DeploySparse5 WBC",
+      "json": "./data/part2s_piano_play.json",
+      "category": "dexterous",
+      "short_label": "Piano Recital",
+      "display_title": "Dexterous Manipulation: Seated Piano Recital (All I Want for Christmas Is You)"
+    },
+    {
+      "id": "part2t_golf_putting",
+      "title": "Dexterous Manipulation: 10-Finger Golf Putting",
+      "subtitle": "All 4 Heterogeneous Humanoids Grip a Flat-Paddle Golf Putter with 10 Fingers, Execute a Smooth C2 Pendulum Stroke, and Sink a Real Freejoint Golf Ball into a Recessed Cup, Pure DeploySparse5 WBC",
+      "json": "./data/part2t_golf_putting.json",
+      "category": "dexterous",
+      "short_label": "Golf Putting",
+      "display_title": "Dexterous Manipulation: 10-Finger Golf Putting"
+    },
+    {
+      "id": "part2u_jenga_tower",
+      "title": "Dexterous Manipulation: Single-Finger Jenga Extraction & Stack",
+      "subtitle": "All 4 Heterogeneous Humanoids Poke a Layer-3 Jenga Block with One Extended Left Index Finger, Step Around the Table, Extract Clear with 5 Fingers, and Stack Dead-Flat on Layer 6, Pure DeploySparse5 WBC",
+      "json": "./data/part2u_jenga_tower.json",
+      "category": "dexterous",
+      "short_label": "Jenga Tower",
+      "display_title": "Dexterous Manipulation: Single-Finger Jenga Extraction & Stack"
+    },
+    {
+      "id": "part2v_rubiks_cube",
+      "title": "Dexterous Manipulation: Mid-Air 1-Hand Rubik's Cube Fingertip Solve",
+      "subtitle": "All 4 Heterogeneous Humanoids Lift a 26-Cubelet 66-DoF Speedcube from a Plain Flat Stand in One Left Hand, Flick the Scrambled R Face +90deg Using Only Right Index and Middle Fingertips, and Present Solved Aloft, Pure DeploySparse5 WBC",
+      "json": "./data/part2v_rubiks_cube.json",
+      "category": "dexterous",
+      "short_label": "Rubik's Cube",
+      "display_title": "Dexterous Manipulation: Mid-Air 1-Hand Rubik's Cube Fingertip Solve"
+    },
+    {
+      "id": "part3_christmas_party",
+      "category": "finale",
+      "short_label": "Christmas Party",
+      "display_title": "Long-Horizon Orchestration: 12-Humanoid Christmas House Party",
+      "title": "Part 3: Christmas House Party (12-Humanoid Grand Finale)",
+      "subtitle": "12 Heterogeneous Humanoids Across 3 Wings: Entertainment Wing (G1 Steinway Piano, RP1 and A3U Coop Jenga, H2 Mid-Air Rubik's Cube), Work Wing (G1 Tree Ornament, A3U Wreath, H2 Gift, RP1 Feast), and Concert Stage (G1 Vocalist and 3 MoCap Dancers) under Pure Sparse5 WBC",
+      "json": "./data/part3_christmas_party.json"
+    }
+  ]
+}

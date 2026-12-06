@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SparseToBody: Long-Horizon Orchestration Teaser</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <style>
+    /* Clean Teaser Mode: keep ONLY 3D scene + right-hand Agent Dispatch panel */
+    body.teaser-mode #topLeft,
+    body.teaser-mode #topRight,
+    body.teaser-mode #floorLabels,
+    body.teaser-mode #headBubbles,
+    body.teaser-mode #dock {
+      display: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.teaser-mode.teaser-show-dock #dock {
+      display: flex !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    body.teaser-mode.teaser-show-bubbles #headBubbles {
+      display: block !important;
+      opacity: 1 !important;
+    }
+    body.teaser-mode.teaser-show-labels #floorLabels {
+      display: block !important;
+      opacity: 1 !important;
+    }
+    body.teaser-mode,
+    body.teaser-mode.cinema-mode,
+    body.teaser-mode.cinema-mode.pure-white {
+      background: #ffffff !important;
+    }
+    body.teaser-mode #chatDrawer {
+      top: 198px;
+      right: 16px;
+      bottom: 198px;
+      width: 316px;
+    }
+    body.teaser-mode.teaser-show-dock #chatDrawer {
+      bottom: 84px;
+    }
+    body.teaser-mode #chatDrawer.collapsed {
+      bottom: auto;
+    }
+    body.teaser-mode #chatBody {
+      position: relative;
+    }
+    body.teaser-mode .langSeg {
+      display: none !important;
+    }
+    /* Teaser Live +/-1.0s Received Agent Command Chat Bubbles */
+    #teaserCmdLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    body.teaser-hide-cmd-bubbles #teaserCmdLayer {
+      display: none !important;
+    }
+    body.teaser-embed #boot {
+      display: none !important;
+    }
+    body.teaser-embed .teaserCmdBubble {
+      max-width: 198px;
+      padding: 5px 7.5px 5.5px;
+      border-radius: 10.5px;
+    }
+    body.teaser-embed .tcbName { font-size: 9.5px; }
+    body.teaser-embed .tcbTime { font-size: 8.2px; padding: 1px 4.5px; }
+    body.teaser-embed .tcbCode { font-size: 8.4px; padding: 3.5px 5.5px; line-height: 1.32; }
+    .teaserCmdBubble {
+      position: absolute;
+      left: 0;
+      top: 0;
+      max-width: 248px;
+      padding: 6px 8.5px 6.5px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.97);
+      border: 1.5px solid var(--b-border, rgba(0, 113, 227, 0.36));
+      box-shadow:
+        0 9px 24px rgba(15, 23, 42, 0.13),
+        0 2px 6px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      transform-origin: var(--tail-x, 50%) 100%;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: left, top, opacity, transform;
+    }
+    .teaserCmdBubble::after {
+      content: "";
+      position: absolute;
+      left: var(--tail-x, 50%);
+      bottom: -6.5px;
+      width: 11px;
+      height: 11px;
+      margin-left: -5.5px;
+      background: #ffffff;
+      border-right: 1.5px solid var(--b-border, rgba(0, 113, 227, 0.36));
+      border-bottom: 1.5px solid var(--b-border, rgba(0, 113, 227, 0.36));
+      border-bottom-right-radius: 2.5px;
+      transform: rotate(45deg);
+      box-shadow: 3px 3px 6px rgba(15, 23, 42, 0.05);
+    }
+    .tcbHead {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 4.5px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+    }
+    .tcbIcon {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--b-soft, rgba(0, 113, 227, 0.12));
+      color: var(--b-color, #0071e3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tcbDot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--b-color, #0071e3);
+      box-shadow: 0 0 0 2px var(--b-soft, rgba(0, 113, 227, 0.14));
+      flex-shrink: 0;
+    }
+    .tcbName {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    .tcbRole {
+      font-size: 8.8px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .tcbTime {
+      margin-left: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      font-weight: 700;
+      color: #0071e3;
+      background: rgba(0, 113, 227, 0.11);
+      padding: 1.5px 5.5px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tcbCode {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      padding: 4px 6.5px;
+      border-radius: 7.5px;
+      background: var(--b-well, rgba(240, 247, 255, 0.72));
+      border-left: 2.5px solid var(--b-color, #0071e3);
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+      font-size: 9.2px;
+      line-height: 1.36;
+      color: #1e293b;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+    }
+    body.teaser-mode .agentFilterBar.multi {
+      padding: 5px 7px;
+      gap: 3px 2px;
+      justify-content: space-between;
+    }
+    body.teaser-mode .agentFilterBar.multi .filterTab {
+      padding: 2.5px 4px;
+      font-size: 8.2px;
+      gap: 2.5px;
+      letter-spacing: -0.02em;
+    }
+    body.teaser-mode .agentFilterBar.multi .filterTab .fDot {
+      width: 4.5px;
+      height: 4.5px;
+    }
+    body.teaser-mode .agentFilterBar.multi .dslBadge {
+      margin-left: 0;
+      font-size: 8px;
+      padding: 2px 4.5px;
+    }
+    #camReadout {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 20;
+      padding: 8px 11px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #1d1d1f;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      user-select: text;
+    }
+    body.teaser-hide-cam #camReadout {
+      display: none !important;
+    }
+    #camReadout .camHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+      font-weight: 600;
+      color: #334155;
+    }
+    #camReadout .camBtn {
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 7px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #camReadout .camBtn:hover {
+      background: #f1f5f9;
+    }
+    #camReadout .camLine {
+      white-space: pre;
+      color: #0f172a;
+    }
+    #camReadout .camHint {
+      margin-top: 3px;
+      font-size: 10px;
+      color: #64748b;
+    }
+  </style>
+  <script>
+    // Force default query params to 12-robot Long-Horizon Orchestration + Agent Dispatch + exact grid-aligned camera
+    (function () {
+      const url = new URL(window.location.href);
+      let changed = false;
+      if (!url.searchParams.has("demo")) {
+        url.searchParams.set("demo", "part3_christmas_party");
+        changed = true;
+      }
+      if (!url.searchParams.has("agent") && !url.searchParams.has("chat")) {
+        url.searchParams.set("agent", "1");
+        changed = true;
+      }
+      if (!url.searchParams.has("mjCam") && !url.searchParams.has("cinemaCam") && !url.searchParams.has("cam")) {
+        // Exact horizontal grid-line alignment (mjPos.x === mjTarget.x === 0.500 -> 0.000 deg horizontal tilt)
+        url.searchParams.set("mjCam", "0.500,-10.906,8.405,0.500,-0.048,0.830");
+        changed = true;
+      }
+      if (!url.searchParams.has("paper")) {
+        url.searchParams.set("paper", "1");
+        changed = true;
+      }
+      if (!url.searchParams.has("grid")) {
+        url.searchParams.set("grid", "0");
+        changed = true;
+      }
+      if (!url.searchParams.has("audio")) {
+        url.searchParams.set("audio", "0");
+        changed = true;
+      }
+      if (url.searchParams.get("hideCam") === "1" || url.searchParams.get("embed") === "1") {
+        document.addEventListener("DOMContentLoaded", () => {
+          document.body.classList.add("teaser-hide-cam");
+          if (url.searchParams.get("embed") === "1") {
+            document.body.classList.add("teaser-embed");
+          }
+        });
+      }
+      if (url.searchParams.get("cmdBubbles") === "0") {
+        document.addEventListener("DOMContentLoaded", () => {
+          document.body.classList.add("teaser-hide-cmd-bubbles");
+        });
+      }
+      if (changed) {
+        window.history.replaceState(null, "", url.pathname + "?" + url.searchParams.toString() + url.hash);
+      }
+    })();
+  </script>
+</head>
+<body class="teaser-mode">
+  <!-- Hidden control nodes retained purely so app.js boots identically without errors -->
+  <div id="topLeft" class="panel" aria-hidden="true">
+    <div class="brandCatRow">
+      <div class="brandCard glass"><span class="brandTitle">SparseToBody</span></div>
+      <div id="catSeg" class="seg glass catSeg" role="tablist" aria-label="Select category"></div>
+    </div>
+    <div class="topRow">
+      <div id="demoSeg" class="seg glass taskSeg" role="tablist" aria-label="Select task"></div>
+      <div id="robotSeg" class="seg glass" role="tablist" aria-label="Select embodiment"></div>
+    </div>
+    <div id="cinemaCamRow" class="topRow cinemaOnly">
+      <div id="cinemaCamSeg" class="seg glass cinemaCamSeg" role="tablist" aria-label="Cinema Camera Presets">
+        <button class="segBtn on" data-cinema-cam="wide">Wide Cinema</button>
+        <button class="segBtn" data-cinema-cam="tree">Tree &amp; Stool</button>
+        <button class="segBtn" data-cinema-cam="hearth">Hearth &amp; Wreath</button>
+        <button class="segBtn" data-cinema-cam="banquet">Banquet Feast</button>
+        <button class="segBtn" data-cinema-cam="stage">Concert Stage</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="topRight" class="panel" aria-hidden="true">
+    <div class="seg glass">
+      <button id="trajBtn" class="segBtn on">Plan Traj</button>
+      <button id="triadBtn" class="segBtn on">6D Axes</button>
+      <button id="angleBtn" class="segBtn">3/4 View</button>
+      <button id="rearBtn" class="segBtn">Rear View</button>
+      <button id="handsBtn" class="segBtn">Hands</button>
+    </div>
+    <div class="seg glass">
+      <button id="gridBtn" class="segBtn on">Grid</button>
+      <button id="paperBtn" class="segBtn">Pure White</button>
+      <button id="labelsBtn" class="segBtn">Labels</button>
+      <button id="hudBtn" class="segBtn on">HUD</button>
+      <button id="audioBtn" class="segBtn pianoOnly">Audio</button>
+      <button id="chatBtn" class="segBtn on">Agent</button>
+    </div>
+  </div>
+
+  <div id="floorLabels" aria-hidden="true"></div>
+  <div id="headBubbles" aria-hidden="true"></div>
+  <div id="teaserCmdLayer" aria-label="Received Agent Commands"></div>
+
+  <aside id="chatDrawer" class="glass hidden" aria-label="Agent Dispatch Code">
+    <div class="chatHeader">
+      <div class="chatTitleWrap">
+        <span class="chatLiveDot"></span>
+        <span id="chatTitle">Agent Dispatch</span>
+      </div>
+      <div class="chatControls">
+        <div class="langSeg" role="group" aria-label="Language">
+          <button id="langEnBtn" class="langBtn on" type="button" title="English">EN</button>
+          <button id="langZhBtn" class="langBtn" type="button" title="中文">中</button>
+        </div>
+        <button id="chatMinBtn" class="chatIconBtn" type="button" title="Collapse panel">−</button>
+      </div>
+    </div>
+    <div id="chatRoster" class="agentFilterBar" role="tablist" aria-label="Filter robot dispatch"></div>
+    <div id="chatBody" class="agentBody"></div>
+  </aside>
+
+  <div id="dock" class="glass">
+    <button id="playBtn" class="dockBtn" title="Play / Pause (Space)"></button>
+    <button id="resetBtn" class="dockBtn" title="Reset (R)">↺</button>
+    <input id="scrubber" type="range" min="0" max="100" value="0" step="0.1" aria-label="Timeline">
+    <span id="frameLabel" class="mono">0.0s</span>
+    <button id="speedBtn" class="dockChip mono" title="Playback speed">1.0×</button>
+  </div>
+
+  <div id="camReadout" aria-label="Camera Pose Readout">
+    <div class="camHead">
+      <span>Camera Pose</span>
+      <button id="camCopyBtn" class="camBtn" type="button">Copy</button>
+    </div>
+    <div id="camPosLine" class="camLine">mjPos:    [0.00, 0.00, 0.00]</div>
+    <div id="camTgtLine" class="camLine">mjTarget: [0.00, 0.00, 0.00]</div>
+    <div id="camUrlLine" class="camHint">Press V to hide readout</div>
+  </div>
+
+  <div id="boot">
+    <div class="bootCard glass">
+      <div class="bootTitle">SparseToBody</div>
+      <div id="bootMsg" class="bootMsg">Loading 12-humanoid scene…</div>
+      <div class="bootTrack"><div id="bootFill"></div></div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <script src="../config.js"></script>
+  <script type="module" src="./app.js"></script>
+  <script>
+    // Invisible teaser-recording hotkeys (zero on-screen clutter):
+    //   Space = Play/Pause | R = Reset t=0 | S = Toggle G1 Piano Audio | M = Toggle Agent Dispatch
+    //   1..9, 0 = Smooth Cinema Camera Presets | D = Optional Timeline Dock toggle
+    const TEASER_CAM_KEYS = {
+      "1": "wide",
+      "2": "entertain",
+      "3": "piano",
+      "4": "jenga",
+      "5": "rubiks",
+      "6": "mascots",
+      "7": "tree",
+      "8": "hearth",
+      "9": "banquet",
+      "0": "stage",
+    };
+    window.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key in TEASER_CAM_KEYS) {
+        const camId = TEASER_CAM_KEYS[e.key];
+        const btn = document.querySelector(`#cinemaCamSeg [data-cinema-cam="${camId}"]`);
+        if (btn) {
+          e.preventDefault();
+          e.stopPropagation();
+          btn.click();
+        }
+      } else if (e.key === "d" || e.key === "D") {
+        e.preventDefault();
+        document.body.classList.toggle("teaser-show-dock");
+      } else if (e.key === "v" || e.key === "V") {
+        e.preventDefault();
+        document.body.classList.toggle("teaser-hide-cam");
+      } else if (e.key === "b" || e.key === "B") {
+        e.preventDefault();
+        document.body.classList.toggle("teaser-hide-cmd-bubbles");
+      }
+    }, true);
+
+    // Live camera pose readout + dynamic 3D-projected vertical height lock for Agent Dispatch panel
+    (function () {
+      const posEl = document.getElementById("camPosLine");
+      const tgtEl = document.getElementById("camTgtLine");
+      const copyBtn = document.getElementById("camCopyBtn");
+      const drawer = document.getElementById("chatDrawer");
+      let lastText = "";
+      let copyPayload = "";
+      let lastTopPx = -1;
+      let lastBotPx = -1;
+      const fmt = (v) => (v >= 0 ? " " : "") + v.toFixed(2);
+
+      // Exact 3D scene vertical anchor points in MuJoCo (mx, my, mz) -> Three.js (my, mz, mx)
+      const TOP_ANCHORS_MJ = [
+        [ 0.00,  2.26, 2.02], // Hearth mirror crown / main skyline
+        [-3.72,  0.91, 1.80], // A3U Jenga head top
+        [ 3.20,  0.20, 1.80], // H2 Dancer head top
+        [-6.10,  2.28, 1.15], // Back-left fence lantern
+        [ 4.25,  2.28, 1.15], // Back-right fence lantern
+      ];
+      const BOT_ANCHORS_MJ = [
+        [-6.10, -2.48, 0.00], // Front-left deck corner
+        [-0.92, -2.48, 0.00], // Front-center deck edge
+        [ 4.25, -2.48, 0.00], // Front-right deck corner
+      ];
+
+      function projectY(camera, mx, my, mz) {
+        // MuJoCo (mx, my, mz) -> Three.js World (my, mz, mx)
+        const wx = my, wy = mz, wz = mx;
+        const m = camera.matrixWorldInverse.elements;
+        const p = camera.projectionMatrix.elements;
+        const vx = m[0] * wx + m[4] * wy + m[8]  * wz + m[12];
+        const vy = m[1] * wx + m[5] * wy + m[9]  * wz + m[13];
+        const vz = m[2] * wx + m[6] * wy + m[10] * wz + m[14];
+        const cy = p[1] * vx + p[5] * vy + p[9]  * vz + p[13];
+        const cw = p[3] * vx + p[7] * vy + p[11] * vz + p[15];
+        if (Math.abs(cw) < 1e-6) return null;
+        const ndcY = cy / cw;
+        return (0.5 - ndcY * 0.5) * window.innerHeight;
+      }
+
+      const IS_EMBED = new URLSearchParams(window.location.search).get("embed") === "1";
+      let embedZoomLocked = false;
+      let embedUserOrbited = false;
+      let lastEmbedFitKey = "";
+
+      // Exact analytical bounding-box camera fit for embedded Home hero at ANY viewport aspect ratio
+      function fitEmbedCamera(api, force) {
+        if (!IS_EMBED || !api || !api.camera || !api.controls) return;
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        if (W < 80 || H < 80) return;
+        const key = `${W}x${H}`;
+        if (!force && (embedUserOrbited || key === lastEmbedFitKey)) return;
+        lastEmbedFitKey = key;
+
+        // 12-humanoid terrace + Christmas tree + top bubble breathing room in MuJoCo coords (mx, my, mz)
+        const tx = -0.925, ty = -0.10, tz = 0.90;
+        const elev = 34.2 * Math.PI / 180;
+        const cy = Math.cos(elev); // horizontal back along -Y_mj
+        const sz = Math.sin(elev); // vertical up along +Z_mj
+        // Camera basis in MuJoCo coords: right = (+1, 0, 0), up = (0, sz, cy), back = (0, -cy, sz)
+        const corners = [];
+        for (const mx of [-6.25, 4.40]) {
+          for (const my of [-2.56, 2.34]) {
+            for (const mz of [-0.04, 2.48]) {
+              corners.push([mx - tx, my - ty, mz - tz]);
+            }
+          }
+        }
+        const aspect = W / H;
+        const tanV = Math.tan(((api.camera.fov || 35) * 0.5) * Math.PI / 180);
+        const tanH = tanV * aspect;
+        const fillX = 0.92;
+        const fillY = 0.90;
+
+        let reqD = 4.0;
+        for (const [dx, dy, dz] of corners) {
+          // Project offset onto camera right (u), camera up (v), and camera back (b; closer to camera = larger b)
+          const u = Math.abs(dx);
+          const v = Math.abs(dy * sz + dz * cy);
+          const b = -dy * cy + dz * sz;
+          const dH = u / (tanH * fillX) + b;
+          const dV = v / (tanV * fillY) + b;
+          if (dH > reqD) reqD = dH;
+          if (dV > reqD) reqD = dV;
+        }
+
+        // Convert MuJoCo (mx, my, mz) -> Three.js (my, mz, mx)
+        const camMx = tx;
+        const camMy = ty - cy * reqD;
+        const camMz = tz + sz * reqD;
+        api.camera.position.set(camMy, camMz, camMx);
+        api.controls.target.set(ty, tz, tx);
+        api.camera.aspect = aspect;
+        api.camera.updateProjectionMatrix();
+        api.controls.update();
+      }
+
+      function syncDrawerHeightToScene(camera) {
+        if (IS_EMBED || !drawer || drawer.classList.contains("collapsed") || document.body.classList.contains("teaser-show-dock")) {
+          return;
+        }
+        camera.updateMatrixWorld();
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const [mx, my, mz] of TOP_ANCHORS_MJ) {
+          const sy = projectY(camera, mx, my, mz);
+          if (sy !== null && Number.isFinite(sy)) minY = Math.min(minY, sy);
+        }
+        for (const [mx, my, mz] of BOT_ANCHORS_MJ) {
+          const sy = projectY(camera, mx, my, mz);
+          if (sy !== null && Number.isFinite(sy)) maxY = Math.max(maxY, sy);
+        }
+        if (!Number.isFinite(minY) || !Number.isFinite(maxY)) return;
+        const H = window.innerHeight;
+        const topPx = Math.round(Math.max(16, Math.min(H - 280, minY + 26)));
+        const botEdge = Math.round(Math.max(topPx + 240, Math.min(H - 16, maxY - 4)));
+        const botPx = Math.max(16, H - botEdge);
+        if (Math.abs(topPx - lastTopPx) >= 1 || Math.abs(botPx - lastBotPx) >= 1) {
+          lastTopPx = topPx;
+          lastBotPx = botPx;
+          drawer.style.top = topPx + "px";
+          drawer.style.bottom = botPx + "px";
+        }
+      }
+
+      const cmdLayer = document.getElementById("teaserCmdLayer");
+      const chatBody = document.getElementById("chatBody");
+      const MSG_ICON_SVG =
+        '<svg viewBox="0 0 16 16" width="9.5" height="9.5" fill="currentColor" aria-hidden="true">' +
+        '<path d="M3.2 2A2.2 2.2 0 0 0 1 4.2v5.4A2.2 2.2 0 0 0 3.2 11.8h.9v2.15a.55.55 0 0 0 .92.4l2.73-2.55h5.05A2.2 2.2 0 0 0 15 9.6V4.2A2.2 2.2 0 0 0 12.8 2H3.2Z"/></svg>';
+      const TEASER_BUBBLE_NUDGE = {
+        g1_entertain:  { dx: -112, dy:   0, maxW: 204 },
+        a3u_entertain: { dx:    4, dy: -22, maxW: 278 },
+        g1_work:       { dx:  -10, dy: -16, maxW: 224 },
+        a3u_party:     { dx:   12, dy: -12, maxW: 256 },
+      };
+      let lastCmdBlockKey = "";
+      let activeCmdItems = [];
+      let lastScrolledExecEl = null;
+
+      function syncActiveDispatchScroll() {
+        if (!chatBody) return;
+        const execEl = chatBody.querySelector(".codeBlock.exec");
+        if (!execEl || execEl === lastScrolledExecEl) return;
+        lastScrolledExecEl = execEl;
+        const targetTop = Math.max(0, execEl.offsetTop - 8);
+        if (chatBody.scrollTop > targetTop || execEl.offsetTop < chatBody.scrollTop + 4) {
+          chatBody.scrollTop = targetTop;
+        }
+      }
+
+      function updateTeaserCmdBubbles(api) {
+        if (!cmdLayer || !api || typeof api.getTeaserState !== "function") return;
+        if (document.body.classList.contains("teaser-hide-cmd-bubbles")) return;
+        const st = api.getTeaserState();
+        const script = st.activeScript || [];
+        if (script.length === 0) return;
+
+        // Strictly display ONLY commands dispatched within +/-1.0 s of the current frame
+        let nearBlock = null;
+        let nearIdx = -1;
+        let bestAbsDt = Infinity;
+        for (let i = 0; i < script.length; i++) {
+          const b = script[i];
+          const absDt = Math.abs(st.tSec - b.tStart);
+          if (absDt <= 1.0001 && absDt < bestAbsDt) {
+            bestAbsDt = absDt;
+            nearBlock = b;
+            nearIdx = i;
+          }
+        }
+
+        const blockKey = nearBlock ? `${nearIdx}@${nearBlock.tStart.toFixed(2)}` : "";
+        if (blockKey !== lastCmdBlockKey) {
+          lastCmdBlockKey = blockKey;
+          cmdLayer.innerHTML = "";
+          activeCmdItems = [];
+          if (nearBlock) {
+            const usedTags = new Set();
+            const fallbackOrder = ["a3u_party", "h2_work", "a3u_entertain", "g1_work", "g1_entertain"];
+            for (const ln of (nearBlock.lines || [])) {
+              if (activeCmdItems.length >= 4) break;
+              let anchorTag = ln.robot;
+              if (anchorTag === "rp1_entertain" && ln.code.includes("a3u_entertain") && st.heads.a3u_entertain) {
+                anchorTag = "a3u_entertain";
+              } else if (anchorTag === "all") {
+                if ((ln.code.includes("stage_trio") || ln.code.includes("party")) && st.heads.a3u_party && !usedTags.has("a3u_party")) {
+                  anchorTag = "a3u_party";
+                } else {
+                  anchorTag = fallbackOrder.find((t) => st.heads[t] && !usedTags.has(t)) || null;
+                }
+              }
+              if (!anchorTag || usedTags.has(anchorTag) || !st.heads[anchorTag]) continue;
+              usedTags.add(anchorTag);
+
+              const info = st.getRobotMeta(anchorTag);
+              let displayCode = ln.code.trim();
+              if (displayCode.startsWith(anchorTag + ".")) {
+                displayCode = displayCode.slice(anchorTag.length + 1);
+              }
+              const el = document.createElement("div");
+              el.className = "teaserCmdBubble";
+              const cfg = TEASER_BUBBLE_NUDGE[anchorTag];
+              if (cfg && cfg.maxW) el.style.maxWidth = `${IS_EMBED ? Math.round(cfg.maxW * 0.84) : cfg.maxW}px`;
+              el.style.setProperty("--b-color", info.color);
+              el.style.setProperty("--b-soft", info.soft);
+              el.style.setProperty("--b-border", st.hexAlpha(info.color, 0.44));
+              el.style.setProperty("--b-well", st.hexAlpha(info.color, 0.055));
+              // Allow clean line-break after comma/dot/paren so "await" never strands alone on line 1
+              const formattedHtml = st.highlightDslLine(displayCode)
+                .replace(/\(/g, "(<wbr>")
+                .replace(/,/g, ",<wbr>")
+                .replace(/\.([a-zA-Z])/g, ".<wbr>$1");
+              el.innerHTML =
+                `<div class="tcbHead">` +
+                  `<span class="tcbIcon">${MSG_ICON_SVG}</span>` +
+                  `<span class="tcbName">${info.name}</span>` +
+                  `<span class="tcbTime">${nearBlock.tStart.toFixed(1)}s</span>` +
+                `</div>` +
+                `<pre class="tcbCode">${formattedHtml}</pre>`;
+              cmdLayer.appendChild(el);
+              activeCmdItems.push({ tag: anchorTag, el });
+            }
+          }
+        }
+
+        if (activeCmdItems.length === 0) return;
+
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        let maxRight = W - (IS_EMBED ? 12 : 18);
+        if (!IS_EMBED && drawer && drawer.ownerDocument === document && !drawer.classList.contains("hidden") && !drawer.classList.contains("collapsed")) {
+          const dr = drawer.getBoundingClientRect();
+          if (dr.width > 40) maxRight = Math.min(maxRight, dr.left - 16);
+        }
+
+        const useNudge = IS_EMBED || W >= 1100;
+        const nudgeScale = IS_EMBED ? Math.min(1.0, W / 1220) : 1.0;
+        const placed = [];
+        for (const item of activeCmdItems) {
+          const hPos = st.heads[item.tag];
+          if (!hPos) {
+            item.el.style.opacity = "0";
+            continue;
+          }
+          const bw = item.el.offsetWidth || 200;
+          const bh = item.el.offsetHeight || 56;
+          const baseNudge = (useNudge && TEASER_BUBBLE_NUDGE[item.tag]) ? TEASER_BUBBLE_NUDGE[item.tag] : { dx: 0, dy: -14 };
+          const dx = baseNudge.dx * nudgeScale;
+          const dy = baseNudge.dy;
+          const minLeft = IS_EMBED ? 10 : 14;
+          const maxLeft = Math.max(minLeft + 4, maxRight - bw);
+          const left = Math.max(minLeft, Math.min(maxLeft, hPos.x - bw * 0.5 + dx));
+          const top = Math.max(10, Math.min(H - bh - 18, hPos.y - bh + dy));
+          placed.push({ item, hx: hPos.x, hy: hPos.y, bw, bh, minLeft, maxLeft, left, top });
+        }
+
+        // Gentle screen-space anti-overlap guard (strictly only when two bubbles actually touch)
+        placed.sort((a, b) => a.left - b.left);
+        const gap = 8;
+        for (let iter = 0; iter < 4; iter++) {
+          for (let i = 0; i < placed.length; i++) {
+            for (let j = i + 1; j < placed.length; j++) {
+              const a = placed[i];
+              const b = placed[j];
+              const overlapX = (a.left + a.bw + gap) - b.left;
+              const overlapY = Math.min(a.top + a.bh, b.top + b.bh) - Math.max(a.top, b.top) + gap;
+              if (overlapX > 0 && overlapY > 0) {
+                if (overlapY <= overlapX) {
+                  if (a.top <= b.top) {
+                    a.top = Math.max(12, a.top - overlapY);
+                  } else {
+                    b.top = Math.max(12, b.top - overlapY);
+                  }
+                } else {
+                  const shift = overlapX * 0.51;
+                  a.left = Math.max(a.minLeft, a.left - shift);
+                  b.left = Math.min(b.maxLeft, b.left + shift);
+                }
+              }
+            }
+          }
+        }
+
+        for (const p of placed) {
+          const tailX = Math.max(18, Math.min(p.bw - 18, p.hx - p.left));
+          p.item.el.style.left = `${p.left.toFixed(1)}px`;
+          p.item.el.style.top = `${p.top.toFixed(1)}px`;
+          p.item.el.style.setProperty("--tail-x", `${tailX.toFixed(1)}px`);
+          p.item.el.style.opacity = "1";
+          p.item.el.style.transform = "scale(1)";
+        }
+      }
+
+      window.__SPARSETOBODY_HERO_CTRL__ = {
+        togglePlay() { document.getElementById("playBtn")?.click(); },
+        toggleAudio() { document.getElementById("audioBtn")?.click(); },
+        toggleBubbles() { document.body.classList.toggle("teaser-hide-cmd-bubbles"); },
+        resetView() {
+          embedUserOrbited = false;
+          fitEmbedCamera(window.__SPARSETOBODY_CAM__, true);
+        },
+        getState() {
+          const playBtn = document.getElementById("playBtn");
+          const audioBtn = document.getElementById("audioBtn");
+          return {
+            playing: playBtn ? playBtn.innerHTML.includes("rect") : true,
+            audioOn: audioBtn ? audioBtn.classList.contains("on") : false,
+            bubblesOn: !document.body.classList.contains("teaser-hide-cmd-bubbles"),
+          };
+        },
+      };
+
+      function tickCam() {
+        const api = window.__SPARSETOBODY_CAM__;
+        if (api && api.camera && api.controls) {
+          if (IS_EMBED && !embedZoomLocked) {
+            // Keep wheel/trackpad scrolling free for the homepage while preserving 3D drag orbit
+            api.controls.enableZoom = false;
+            api.controls.addEventListener("start", () => { embedUserOrbited = true; });
+            embedZoomLocked = true;
+            fitEmbedCamera(api, true);
+          } else if (IS_EMBED) {
+            fitEmbedCamera(api, false);
+          }
+          const p = api.camera.position;
+          const t = api.controls.target;
+          // Three.js (tx, ty, tz) -> MuJoCo (mx = tz, my = tx, mz = ty)
+          const mx = p.z, my = p.x, mz = p.y;
+          const tx = t.z, ty = t.x, tz = t.y;
+          const pStr = `mjPos:    [${fmt(mx)}, ${fmt(my)}, ${fmt(mz)}]`;
+          const tStr = `mjTarget: [${fmt(tx)}, ${fmt(ty)}, ${fmt(tz)}]`;
+          const key = pStr + tStr + "|" + window.innerWidth + "x" + window.innerHeight;
+          if (key !== lastText) {
+            lastText = key;
+            posEl.textContent = pStr;
+            tgtEl.textContent = tStr;
+            copyPayload = `mjPos: [${mx.toFixed(3)}, ${my.toFixed(3)}, ${mz.toFixed(3)}], mjTarget: [${tx.toFixed(3)}, ${ty.toFixed(3)}, ${tz.toFixed(3)}] (?mjCam=${mx.toFixed(3)},${my.toFixed(3)},${mz.toFixed(3)},${tx.toFixed(3)},${ty.toFixed(3)},${tz.toFixed(3)})`;
+            syncDrawerHeightToScene(api.camera);
+          }
+          syncActiveDispatchScroll();
+          updateTeaserCmdBubbles(api);
+        }
+        requestAnimationFrame(tickCam);
+      }
+      requestAnimationFrame(tickCam);
+      window.addEventListener("resize", () => { lastText = ""; });
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+          if (!copyPayload) return;
+          try {
+            await navigator.clipboard.writeText(copyPayload);
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
+          } catch (_) {
+            window.prompt("Copy camera pose:", copyPayload);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
